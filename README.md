@@ -9,6 +9,7 @@ Il est inspiré de [ytmdesktop](https://github.com/ytmdesktop/ytmdesktop) (Elect
 ## Fonctionnalités
 
 - Fenêtre principale qui charge `https://music.youtube.com` : connectez-vous avec votre compte Google directement sur le site (la connexion reste dans l'appli ; la session persiste entre deux lancements).
+- **Connexion Google via votre navigateur** : Google refuse la connexion dans une webview embarquée ; l'appli ouvre donc Chrome (ou un autre navigateur Chromium) avec un profil temporaire, vous vous connectez une fois, puis la session est copiée dans l'appli et le profil temporaire est supprimé.
 - Barre de titre personnalisée (retour / avant / accueil, mini-lecteur, réglages, réduire / agrandir / fermer), thème sombre façon ytmdesktop.
 - Instance unique, position et taille de la fenêtre mémorisées, démarrage avec le système, démarrage réduit.
 - Icône dans la zone de notification (lecture/pause, suivant, précédent, afficher/masquer, quitter) et option « fermer = réduire dans le tray ».

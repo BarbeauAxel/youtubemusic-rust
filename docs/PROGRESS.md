@@ -15,12 +15,12 @@ Quality: `cd src-tauri; cargo fmt --check; cargo clippy --all-targets -- -D warn
 Set `RUST_LOG=ytmr_lib=debug` to see logs.
 
 ## What to test first (I could not log in to anything)
-1. **Google sign-in**: click "Sign in" on music.youtube.com. It must stay inside the app, Google must not say "browser not secure", and the session must survive a restart. **UNRELIABLE / OPEN PROBLEM**: Google often answers "this browser or app may not be secure" when signing in inside the WebView2 webview. With the Firefox UA it worked once, then failed on later attempts (also after wiping the WebView2 profile). Tried without success: Chrome/Edge UA, Firefox UA, `--disable-features=UserAgentClientHint` + `--disable-blink-features=AutomationControlled` (all webviews must share the same args or WebView2 creation fails), and a JS facade hiding `window.chrome`/`userAgentData`. Not yet tried: other UA/engine combos, importing a session from another browser.
-2. **Player state / IPC from the remote page**: play a track, then open the mini player (title bar icon) — title, artist, cover and progress should follow. If empty, the remote IPC (`capabilities/ytm-remote.json`) or a DOM selector (`src/inject/selectors.ts`) is the first suspect. After editing selectors: `npm run build:inject`.
+1. **Google sign-in** — SOLVED differently: Google refuses sign-in inside WebView2 (Chrome/Edge/Firefox UA, client-hint flags and a JS facade all failed or were unreliable). The app now intercepts any sign-in navigation and signs in through the real browser instead (see DECISIONS). **Verified by the user on Windows with Chrome.** Not verified: macOS/Linux, other browsers (Opera GX default browser untested), cookie lifetime.
+2. **Player state / IPC from the remote page**: play a track, then open the mini player (title bar icon) â€” title, artist, cover and progress should follow. If empty, the remote IPC (`capabilities/ytm-remote.json`) or a DOM selector (`src/inject/selectors.ts`) is the first suspect. After editing selectors: `npm run build:inject`.
 3. Windows media overlay (volume flyout / lock screen) showing title + cover; hardware media keys.
 4. Tray menu, "close = minimize to tray", window position/size memory, single instance (launch twice).
 5. Settings window (title bar gear): toggles persist; global shortcuts register (click a field, press the combo).
-6. Discord (enter an application id, enable), Last.fm (key + secret, Connect → browser → "Finish connection"), companion server (see docs/COMPANION_API.md).
+6. Discord (enter an application id, enable), Last.fm (key + secret, Connect â†’ browser â†’ "Finish connection"), companion server (see docs/COMPANION_API.md).
 
 ## Status by phase
 | Phase | Status |
@@ -33,7 +33,7 @@ Set `RUST_LOG=ytmr_lib=debug` to see logs.
 | 6. Last.fm (token auth, now playing, scrobble rules) | done; rules + signature unit-tested; not tested against Last.fm |
 | 7. Companion server (HTTP + WS, in-app code authorization) | done; smoke-tested for real: server listens on 127.0.0.1, 401 without token, 403 on a bad Host header. Full authorization + WebSocket flow not exercised |
 | 8. Mini player | done; not visually checked |
-| 9. CI, tests, README | done; CI runs fmt / clippy / test / build on win+linux+macOS (CI run on the CI commit: green on Windows, Ubuntu 22.04 and macOS � fmt, clippy, tests and build; runtime behaviour on Linux/macOS is untested) |
+| 9. CI, tests, README | done; CI runs fmt / clippy / test / build on win+linux+macOS (CI run on the CI commit: green on Windows, Ubuntu 22.04 and macOS — fmt, clippy, tests and build; runtime behaviour on Linux/macOS is untested) |
 
 ## Measurements (Windows, release build, not signed in, consent page loaded)
 - Executable: **8.8 MB** (`youtubemusic-rust.exe`, LTO + strip).
