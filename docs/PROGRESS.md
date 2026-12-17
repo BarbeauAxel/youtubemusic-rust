@@ -1,0 +1,14 @@
+# Progress
+
+## Prerequisites
+- Rust (stable, installed through winget during this session), Node 23, npm 10, git, VS 2022 Build Tools, WebView2: OK.
+
+## Phase status
+| Phase | Status |
+|---|---|
+| 1. Foundation (window, YTM, titlebar, single instance, window geometry) | done, built and launched (not logged in) |
+| 2. Player state + commands | done (injected script, Hub, `player_cmd`), untested against a logged-in session |
+| 3-9 | pending |
+
+## Notes
+- First launch shows YouTube's consent page: the site loads in the webview.

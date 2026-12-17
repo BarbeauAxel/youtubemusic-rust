@@ -1,0 +1,70 @@
+//! YouTube Music desktop client: Tauri 2 shell around https://music.youtube.com.
+
+mod apply;
+mod commands;
+mod player;
+mod settings;
+mod state;
+mod windows;
+
+use settings::SettingsState;
+use state::Hub;
+use std::sync::Arc;
+use tauri::Manager;
+
+pub fn run() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,ytmr_lib=info")),
+        )
+        .init();
+
+    let result = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            windows::show_main(app);
+        }))
+        .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--minimized"]),
+        ))
+        .manage(Arc::new(Hub::new()))
+        .manage(SettingsState::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::player_report,
+            commands::state_get,
+            commands::player_cmd,
+            commands::win_minimize,
+            commands::win_toggle_maximize,
+            commands::win_is_maximized,
+            commands::win_close,
+            commands::nav_back,
+            commands::nav_forward,
+            commands::nav_home,
+            commands::open_settings,
+            commands::miniplayer_toggle,
+            commands::settings_get,
+            commands::settings_set,
+            commands::app_info,
+        ])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let mut s = settings::load(&handle);
+            if std::env::args().any(|a| a == "--minimized") {
+                s.general.start_minimized = true;
+            }
+            app.state::<SettingsState>().set(s.clone());
+            apply::apply_initial(&handle, &s);
+            windows::create_main(&handle)?;
+            Ok(())
+        })
+        .run(tauri::generate_context!());
+
+    if let Err(e) = result {
+        tracing::error!("fatal: {e}");
+        std::process::exit(1);
+    }
+}

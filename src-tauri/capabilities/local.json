@@ -1,0 +1,30 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-windows",
+  "description": "App-owned windows (title bar, settings, mini player, authorization prompt). Never applies to the remote YouTube Music webview.",
+  "local": true,
+  "webviews": ["titlebar", "settings", "miniplayer", "authorize"],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-close",
+    "allow-win-minimize",
+    "allow-win-toggle-maximize",
+    "allow-win-close",
+    "allow-win-is-maximized",
+    "allow-nav-back",
+    "allow-nav-forward",
+    "allow-nav-home",
+    "allow-open-settings",
+    "allow-settings-get",
+    "allow-settings-set",
+    "allow-state-get",
+    "allow-player-cmd",
+    "allow-lastfm-auth-start",
+    "allow-lastfm-auth-finish",
+    "allow-companion-pending",
+    "allow-companion-resolve",
+    "allow-miniplayer-toggle",
+    "allow-app-info"
+  ]
+}

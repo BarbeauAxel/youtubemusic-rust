@@ -1,0 +1,45 @@
+/* Look & feel borrowed from ytmdesktop: near-black chrome, #212121 panels, #f44336 accent. */
+:root {
+  --bg: #111111;
+  --panel: #212121;
+  --panel-2: #414141;
+  --text: #eeeeee;
+  --muted: #969696;
+  --icon: #bbbbbb;
+  --accent: #f44336;
+  --bar: #000000;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Work Sans", system-ui, -apple-system, "Open Sans", sans-serif;
+  font-size: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; }
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  background: var(--bar);
+}
+.titlebar .left, .titlebar .right { display: flex; align-items: center; height: 100%; }
+.titlebar .title { display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 13px; color: var(--icon); }
+.titlebar .title img { width: 16px; height: 16px; }
+.drag { flex: 1; height: 100%; }
+.tb-btn {
+  width: 40px; height: 100%;
+  display: grid; place-items: center;
+  background: none; border: 0; color: var(--icon); cursor: pointer;
+}
+.tb-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+.tb-btn.close:hover { background: #e81123; color: #fff; }
+.tb-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+.tb-btn.nav svg { width: 18px; height: 18px; stroke-width: 1.8; }
+.tb-btn:disabled { opacity: .4; cursor: default; }

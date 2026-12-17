@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lastfm-auth-finish"
+description = "Enables the lastfm_auth_finish command without any pre-configured scope."
+commands.allow = ["lastfm_auth_finish"]
+
+[[permission]]
+identifier = "deny-lastfm-auth-finish"
+description = "Denies the lastfm_auth_finish command without any pre-configured scope."
+commands.deny = ["lastfm_auth_finish"]

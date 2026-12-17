@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ytm-remote",
+  "description": "The remote YouTube Music page may ONLY push its player state. No other command, no plugin, no core API.",
+  "remote": { "urls": ["https://music.youtube.com/*"] },
+  "webviews": ["ytm"],
+  "permissions": ["allow-player-report"]
+}

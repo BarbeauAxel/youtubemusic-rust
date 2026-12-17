@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+*.log
+.env
+.env.*
+src-tauri/gen/
+src-tauri/target/
+*.local.json
+.vscode/
+.idea/
