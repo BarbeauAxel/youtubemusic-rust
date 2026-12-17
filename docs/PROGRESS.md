@@ -16,7 +16,7 @@ Set `RUST_LOG=ytmr_lib=debug` to see logs.
 
 ## What to test first (I could not log in to anything)
 1. **Google sign-in** — SOLVED differently: Google refuses sign-in inside WebView2 (Chrome/Edge/Firefox UA, client-hint flags and a JS facade all failed or were unreliable). The app now intercepts any sign-in navigation and signs in through the real browser instead (see DECISIONS). **Verified by the user on Windows with Chrome.** Not verified: macOS/Linux, other browsers (Opera GX default browser untested), cookie lifetime.
-2. **Player state / IPC from the remote page**: play a track, then open the mini player (title bar icon) â€” title, artist, cover and progress should follow. If empty, the remote IPC (`capabilities/ytm-remote.json`) or a DOM selector (`src/inject/selectors.ts`) is the first suspect. After editing selectors: `npm run build:inject`.
+2. **Player state / IPC from the remote page** (VERIFIED on a live signed-in session via the debug log: title, artist, cover, position once per second, pause detection; set `RUST_LOG=ytmr_lib=debug` to see it. Commands, like and volume not yet verified): play a track, then open the mini player (title bar icon) â€” title, artist, cover and progress should follow. If empty, the remote IPC (`capabilities/ytm-remote.json`) or a DOM selector (`src/inject/selectors.ts`) is the first suspect. After editing selectors: `npm run build:inject`.
 3. Windows media overlay (volume flyout / lock screen) showing title + cover; hardware media keys.
 4. Tray menu, "close = minimize to tray", window position/size memory, single instance (launch twice).
 5. Settings window (title bar gear): toggles persist; global shortcuts register (click a field, press the combo).
