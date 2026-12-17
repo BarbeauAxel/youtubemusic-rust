@@ -33,7 +33,7 @@ Set `RUST_LOG=ytmr_lib=debug` to see logs.
 | 6. Last.fm (token auth, now playing, scrobble rules) | done; rules + signature unit-tested; not tested against Last.fm |
 | 7. Companion server (HTTP + WS, in-app code authorization) | done; smoke-tested for real: server listens on 127.0.0.1, 401 without token, 403 on a bad Host header. Full authorization + WebSocket flow not exercised |
 | 8. Mini player | done; not visually checked |
-| 9. CI, tests, README | done; CI runs fmt / clippy / test / build on win+linux+macOS (check the Actions tab: Linux and macOS were never built locally) |
+| 9. CI, tests, README | done; CI runs fmt / clippy / test / build on win+linux+macOS (CI run on the CI commit: green on Windows, Ubuntu 22.04 and macOS — fmt, clippy, tests and build; runtime behaviour on Linux/macOS is untested) |
 
 ## Measurements (Windows, release build, not signed in, consent page loaded)
 - Executable: **8.8 MB** (`youtubemusic-rust.exe`, LTO + strip).
