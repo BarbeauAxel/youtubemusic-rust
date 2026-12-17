@@ -1,0 +1,27 @@
+.layout { display: flex; height: calc(100% - 36px); }
+nav { width: 170px; background: var(--panel); padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; }
+nav button { text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: 6px; color: var(--icon); cursor: pointer; }
+nav button:hover { background: var(--panel-2); }
+nav button.active { background: var(--panel-2); color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+main { flex: 1; overflow-y: auto; padding: 8px 28px 28px; user-select: text; }
+.tab { display: none; }
+.tab.active { display: block; }
+h2 { font-size: 15px; font-weight: 600; margin: 22px 0 8px; color: #fff; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; margin-bottom: 6px; background: var(--panel); border-radius: 8px; }
+.row > span { display: flex; flex-direction: column; }
+.row small { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+input[type="text"], input[type="password"], input[type="number"], input.accel, textarea {
+  background: var(--bg); color: var(--text); border: 1px solid var(--panel-2); border-radius: 6px; padding: 7px 10px; font: inherit; min-width: 220px;
+}
+input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+input.accel { cursor: pointer; text-align: center; }
+input[type="checkbox"] { appearance: none; width: 38px; height: 20px; border-radius: 10px; background: var(--panel-2); position: relative; cursor: pointer; transition: background .15s; flex: none; }
+input[type="checkbox"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #ddd; transition: transform .15s; }
+input[type="checkbox"]:checked { background: var(--accent); }
+input[type="checkbox"]:checked::after { transform: translateX(18px); background: #fff; }
+textarea { width: 100%; min-height: 260px; font-family: Consolas, monospace; font-size: 13px; resize: vertical; }
+.btn { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+.btn.ghost { background: var(--panel-2); color: var(--icon); }
+.btns { flex-direction: row !important; gap: 8px; }
+.client { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: var(--panel); border-radius: 8px; margin-bottom: 6px; }

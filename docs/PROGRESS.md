@@ -8,7 +8,9 @@
 |---|---|
 | 1. Foundation (window, YTM, titlebar, single instance, window geometry) | done, built and launched (not logged in) |
 | 2. Player state + commands | done (injected script, Hub, `player_cmd`), untested against a logged-in session |
-| 3-9 | pending |
+| 3. System integration (tray, SMTC/MPRIS via souvlaki, global shortcuts) | done, compiles; not tested with a playing track |
+| 4. Settings window | done (UI + persistence), launched from the title bar |
+| 5-9 | pending |
 
 ## Notes
 - First launch shows YouTube's consent page: the site loads in the webview.

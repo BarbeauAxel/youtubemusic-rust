@@ -14,6 +14,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         titlebar: resolve(__dirname, "src/titlebar.html"),
+        settings: resolve(__dirname, "src/settings.html"),
       },
     },
   },

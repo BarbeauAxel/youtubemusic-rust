@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings</title>
+  <link rel="stylesheet" href="./common.css" />
+  <link rel="stylesheet" href="./settings.css" />
+</head>
+<body>
+  <div class="titlebar">
+    <div class="left"><div class="title"><img src="./icon.png" alt="" /><span>Settings</span></div></div>
+    <div class="drag" data-tauri-drag-region></div>
+    <div class="right">
+      <button class="tb-btn" id="min" title="Minimize"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+      <button class="tb-btn close" id="close" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    </div>
+  </div>
+  <div class="layout">
+    <nav id="nav">
+      <button data-tab="general" class="active">General</button>
+      <button data-tab="shortcuts">Shortcuts</button>
+      <button data-tab="integrations">Integrations</button>
+      <button data-tab="appearance">Appearance</button>
+      <button data-tab="about">About</button>
+    </nav>
+    <main>
+      <section id="tab-general" class="tab active">
+        <h2>General</h2>
+        <label class="row"><span>Launch at system startup</span><input type="checkbox" data-path="general.autostart" /></label>
+        <label class="row"><span>Start minimized</span><input type="checkbox" data-path="general.startMinimized" /></label>
+        <label class="row"><span>Close button minimizes to tray</span><input type="checkbox" data-path="general.closeToTray" /></label>
+        <label class="row"><span>Block ads and trackers (basic)<small>Hides promos and skips in-player ads</small></span><input type="checkbox" data-path="general.blockAds" /></label>
+      </section>
+
+      <section id="tab-shortcuts" class="tab">
+        <h2>Global shortcuts</h2>
+        <p class="hint">Click a field and press the combination. Backspace clears it. Media keys are handled by the OS integration.</p>
+        <label class="row"><span>Play / Pause</span><input class="accel" readonly data-path="shortcuts.playPause" /></label>
+        <label class="row"><span>Next</span><input class="accel" readonly data-path="shortcuts.next" /></label>
+        <label class="row"><span>Previous</span><input class="accel" readonly data-path="shortcuts.previous" /></label>
+        <label class="row"><span>Volume up</span><input class="accel" readonly data-path="shortcuts.volumeUp" /></label>
+        <label class="row"><span>Volume down</span><input class="accel" readonly data-path="shortcuts.volumeDown" /></label>
+        <label class="row"><span>Like</span><input class="accel" readonly data-path="shortcuts.like" /></label>
+      </section>
+
+      <section id="tab-integrations" class="tab">
+        <h2>Discord Rich Presence</h2>
+        <label class="row"><span>Enable<small>Disabled by default</small></span><input type="checkbox" data-path="discord.enabled" /></label>
+        <label class="row"><span>Application ID<small>Create an app at discord.com/developers</small></span><input type="text" data-path="discord.appId" placeholder="123456789012345678" /></label>
+
+        <h2>Last.fm</h2>
+        <label class="row"><span>Enable scrobbling</span><input type="checkbox" data-path="lastfm.enabled" /></label>
+        <label class="row"><span>API key</span><input type="text" data-path="lastfm.apiKey" autocomplete="off" /></label>
+        <label class="row"><span>API secret</span><input type="password" data-path="lastfm.apiSecret" autocomplete="off" /></label>
+        <div class="row"><span id="lfm-status">Not connected</span>
+          <span class="btns"><button id="lfm-connect" class="btn">Connect</button><button id="lfm-disconnect" class="btn ghost">Disconnect</button></span>
+        </div>
+
+        <h2>Companion server</h2>
+        <label class="row"><span>Enable<small>HTTP + WebSocket on 127.0.0.1, requires authorization</small></span><input type="checkbox" data-path="companion.enabled" /></label>
+        <label class="row"><span>Port</span><input type="number" min="1024" max="65535" data-path="companion.port" /></label>
+        <div id="clients"></div>
+      </section>
+
+      <section id="tab-appearance" class="tab">
+        <h2>Custom CSS</h2>
+        <p class="hint">Injected into music.youtube.com.</p>
+        <textarea id="css" data-path="general.customCss" spellcheck="false" placeholder="ytmusic-app { --ytmusic-color-white1: #fff; }"></textarea>
+      </section>
+
+      <section id="tab-about" class="tab">
+        <h2>About</h2>
+        <p id="about">YouTube Music Rust</p>
+        <p class="hint">Unofficial educational project, not affiliated with Google or YouTube. Inspired by ytmdesktop. GPL-3.0.</p>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./settings.ts"></script>
+</body>
+</html>
