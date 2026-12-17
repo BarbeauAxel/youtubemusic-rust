@@ -2,9 +2,12 @@
 
 mod apply;
 mod commands;
+mod media;
 mod player;
 mod settings;
+mod shortcuts;
 mod state;
+mod tray;
 mod windows;
 
 use settings::SettingsState;
@@ -59,6 +62,9 @@ pub fn run() {
             app.state::<SettingsState>().set(s.clone());
             apply::apply_initial(&handle, &s);
             windows::create_main(&handle)?;
+            tray::init(&handle)?;
+            media::start(&handle);
+            shortcuts::register(&handle, &s.shortcuts);
             Ok(())
         })
         .run(tauri::generate_context!());

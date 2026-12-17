@@ -9,6 +9,9 @@ pub fn apply(app: &AppHandle, old: &Settings, new: &Settings) {
     if old.general.autostart != new.general.autostart {
         sync_autostart(app, new.general.autostart);
     }
+    if old.shortcuts != new.shortcuts {
+        crate::shortcuts::register(app, &new.shortcuts);
+    }
     if old.general.block_ads != new.general.block_ads
         || old.general.custom_css != new.general.custom_css
     {
