@@ -39,6 +39,7 @@ pub fn run() {
         .manage(SettingsState::default())
         .manage(integrations::Tasks::default())
         .manage(integrations::lastfm::PendingAuth::default())
+        .manage(integrations::companion::PendingAuthz::default())
         .invoke_handler(tauri::generate_handler![
             commands::player_report,
             commands::state_get,
@@ -57,6 +58,8 @@ pub fn run() {
             commands::app_info,
             integrations::lastfm::lastfm_auth_start,
             integrations::lastfm::lastfm_auth_finish,
+            integrations::companion::companion_pending,
+            integrations::companion::companion_resolve,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

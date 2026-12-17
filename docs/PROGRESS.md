@@ -12,7 +12,9 @@
 | 4. Settings window | done (UI + persistence), launched from the title bar |
 | 5. Discord Rich Presence | done, unit-tested logic; not tested against Discord |
 | 6. Last.fm (web auth, now playing, scrobble rules) | done, unit-tested rules/signature; not tested against Last.fm |
-| 7-9 | pending |
+| 7. Companion server (axum HTTP+WS, code authorization) | done; smoke-tested locally (401 without token, 403 bad Host); full auth flow + WS not exercised end-to-end |
+| 8. Mini player | done (always on top, cover/title/controls, progress); not visually checked |
+| 9. CI + tests + README | pending |
 
 ## Notes
 - First launch shows YouTube's consent page: the site loads in the webview.

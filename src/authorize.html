@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Authorize companion</title>
+  <link rel="stylesheet" href="./common.css" />
+  <style>
+    .wrap { padding: 24px 28px; text-align: center; }
+    h1 { font-size: 16px; margin: 4px 0 14px; }
+    .code { font-size: 38px; letter-spacing: 8px; font-weight: 700; margin: 14px 0; color: #fff; }
+    p { color: var(--muted); margin: 6px 0; }
+    .btns { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+    button.b { padding: 9px 22px; border: 0; border-radius: 6px; cursor: pointer; background: var(--panel-2); color: var(--icon); }
+    button.b.ok { background: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="titlebar"><div class="left"><div class="title">Authorization</div></div><div class="drag" data-tauri-drag-region></div></div>
+  <div class="wrap">
+    <h1 id="who">…</h1>
+    <p>wants to control the player. Check that this code matches the one shown by the application:</p>
+    <div class="code" id="code"></div>
+    <div class="btns"><button class="b" id="deny">Deny</button><button class="b ok" id="allow">Authorize</button></div>
+  </div>
+  <script type="module" src="./authorize.ts"></script>
+</body>
+</html>

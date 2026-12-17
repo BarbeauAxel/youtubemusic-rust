@@ -7,13 +7,18 @@ use crate::state::{Hub, PlayerReport, PlayerState};
 use crate::{apply, windows};
 use serde::Serialize;
 use std::sync::Arc;
-use tauri::{AppHandle, State, Window};
+use tauri::{AppHandle, Emitter, Manager, State, Window};
 
 type CmdResult<T> = Result<T, String>;
 
 #[tauri::command]
-pub fn player_report(hub: State<'_, Arc<Hub>>, report: PlayerReport) {
-    hub.report(report);
+pub fn player_report(app: AppHandle, hub: State<'_, Arc<Hub>>, report: PlayerReport) {
+    if let Some(snapshot) = hub.report(report) {
+        // Only the mini player listens; skip the work if it is not open.
+        if app.get_webview_window("miniplayer").is_some() {
+            let _ = app.emit_to("miniplayer", "player-state", snapshot);
+        }
+    }
 }
 
 #[tauri::command]

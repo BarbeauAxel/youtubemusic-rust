@@ -1,6 +1,7 @@
 //! Optional integrations. Each one only runs while enabled in the settings: disabled
 //! integrations cost nothing (no task, no socket, no thread).
 
+pub mod companion;
 pub mod discord;
 pub mod lastfm;
 pub mod scrobble;
@@ -37,6 +38,9 @@ pub fn apply(app: &AppHandle, old: &Settings, new: &Settings) {
     if old.lastfm != new.lastfm {
         tasks.replace("lastfm", lastfm::start(app, &new.lastfm));
     }
+    if (old.companion.enabled, old.companion.port) != (new.companion.enabled, new.companion.port) {
+        tasks.replace("companion", companion::start(app, &new.companion));
+    }
 }
 
 pub fn start_all(app: &AppHandle, s: &Settings) {
@@ -44,4 +48,5 @@ pub fn start_all(app: &AppHandle, s: &Settings) {
     let tasks = app.state::<Tasks>();
     tasks.replace("discord", discord::start(app, &s.discord));
     tasks.replace("lastfm", lastfm::start(app, &s.lastfm));
+    tasks.replace("companion", companion::start(app, &s.companion));
 }

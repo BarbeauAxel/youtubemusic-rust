@@ -15,6 +15,8 @@ export default defineConfig({
       input: {
         titlebar: resolve(__dirname, "src/titlebar.html"),
         settings: resolve(__dirname, "src/settings.html"),
+        miniplayer: resolve(__dirname, "src/miniplayer.html"),
+        authorize: resolve(__dirname, "src/authorize.html"),
       },
     },
   },
