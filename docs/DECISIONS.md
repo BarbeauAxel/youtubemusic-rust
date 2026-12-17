@@ -10,4 +10,4 @@
 - **Navigation filter**: only https hosts under youtube/google/gstatic/etc. stay in the webview (Google sign-in must stay inside to keep the session); the rest opens in the default browser.
 - **Persistent session**: relies on the default WebView2 user-data folder (`%LOCALAPPDATA%\io.github.barbeauaxel.ytmr`), persistent across launches.
 - **GPL-3.0**: `LICENSE` copied from ytmdesktop (same license text), project is GPL-3.0-only.
-- **Firefox User-Agent**: with a Chrome/Edge UA Google answered "this browser may not be secure" on sign-in (WebView2 leaks itself through client hints). A Firefox UA makes the sign-in work (verified manually on Windows). Same UA on all OSes.
+- **Firefox User-Agent**: with a Chrome/Edge UA Google answered "this browser may not be secure" on sign-in (WebView2 leaks itself through client hints). A Firefox UA worked once in a manual test but was not reliable afterwards (see PROGRESS, open problem). Same UA on all OSes.
