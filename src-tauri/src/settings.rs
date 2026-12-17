@@ -34,7 +34,7 @@ impl Default for General {
 }
 
 /// Accelerator strings ("CommandOrControl+Alt+P"); empty = disabled.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Shortcuts {
     pub play_pause: String,
@@ -43,19 +43,6 @@ pub struct Shortcuts {
     pub volume_up: String,
     pub volume_down: String,
     pub like: String,
-}
-
-impl Default for Shortcuts {
-    fn default() -> Self {
-        Self {
-            play_pause: String::new(),
-            next: String::new(),
-            previous: String::new(),
-            volume_up: String::new(),
-            volume_down: String::new(),
-            like: String::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -75,22 +62,12 @@ pub struct LastFm {
     pub username: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AuthorizedClient {
     pub id: String,
     pub name: String,
     pub token: String,
-}
-
-impl Default for AuthorizedClient {
-    fn default() -> Self {
-        Self {
-            id: String::new(),
-            name: String::new(),
-            token: String::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

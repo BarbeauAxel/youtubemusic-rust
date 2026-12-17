@@ -146,7 +146,9 @@ async fn request_code(State(ctx): State<Ctx>, Json(req): Json<CodeReq>) -> Respo
     {
         let mut g = authz.0.lock().unwrap_or_else(|e| e.into_inner());
         // A pending request blocks new ones only while its prompt window is still open.
-        if g.as_ref().is_some_and(|p| p.decision.is_none()) && ctx.app.get_webview_window("authorize").is_some() {
+        if g.as_ref().is_some_and(|p| p.decision.is_none())
+            && ctx.app.get_webview_window("authorize").is_some()
+        {
             return (
                 StatusCode::TOO_MANY_REQUESTS,
                 "an authorization is already pending",

@@ -125,7 +125,9 @@ pub fn create_main(app: &AppHandle) -> tauri::Result<()> {
 
     let ytm = WebviewBuilder::new(
         YTM_LABEL,
-        WebviewUrl::External(HOME_URL.parse().expect("static url")),
+        WebviewUrl::External(
+            Url::parse(HOME_URL).map_err(|e| tauri::Error::Io(std::io::Error::other(e)))?,
+        ),
     )
     .user_agent(USER_AGENT)
     .initialization_script(init_script(&s))
