@@ -16,13 +16,10 @@ pub const TITLEBAR: &str = "titlebar";
 pub const TITLEBAR_HEIGHT: f64 = 36.0;
 pub const HOME_URL: &str = "https://music.youtube.com/";
 
-/// Recent desktop Chrome/Edge UA so Google sign-in does not reject the embedded webview.
-#[cfg(target_os = "windows")]
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0";
-#[cfg(target_os = "macos")]
-const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+/// Google rejects sign-in from embedded Chromium webviews (WebView2 advertises itself in client
+/// hints). A Firefox UA makes the sign-in page accept the session; YouTube Music works fine with it.
+const USER_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0";
 
 const INJECT_JS: &str = include_str!("../inject/ytmr.js");
 
@@ -134,6 +131,7 @@ pub fn create_main(app: &AppHandle) -> tauri::Result<()> {
     .on_navigation({
         let app = app.clone();
         move |url| {
+            tracing::debug!("navigation: {url}");
             if allow_navigation(url) {
                 true
             } else {

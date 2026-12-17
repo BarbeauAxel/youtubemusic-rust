@@ -15,7 +15,7 @@ Quality: `cd src-tauri; cargo fmt --check; cargo clippy --all-targets -- -D warn
 Set `RUST_LOG=ytmr_lib=debug` to see logs.
 
 ## What to test first (I could not log in to anything)
-1. **Google sign-in**: click "Sign in" on music.youtube.com. It must stay inside the app, Google must not say "browser not secure", and the session must survive a restart. If Google rejects it, tweak `USER_AGENT` in `src-tauri/src/windows.rs`.
+1. **Google sign-in**: click "Sign in" on music.youtube.com. It must stay inside the app, Google must not say "browser not secure", and the session must survive a restart. **Verified by the user on Windows**: sign-in works with the Firefox UA (a Chrome/Edge UA was rejected by Google).
 2. **Player state / IPC from the remote page**: play a track, then open the mini player (title bar icon) — title, artist, cover and progress should follow. If empty, the remote IPC (`capabilities/ytm-remote.json`) or a DOM selector (`src/inject/selectors.ts`) is the first suspect. After editing selectors: `npm run build:inject`.
 3. Windows media overlay (volume flyout / lock screen) showing title + cover; hardware media keys.
 4. Tray menu, "close = minimize to tray", window position/size memory, single instance (launch twice).
