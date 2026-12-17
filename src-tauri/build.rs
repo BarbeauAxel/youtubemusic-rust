@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "companion_resolve",
     "miniplayer_toggle",
     "app_info",
+    "signin_external",
 ];
 
 fn main() {

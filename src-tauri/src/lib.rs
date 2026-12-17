@@ -7,6 +7,7 @@ mod media;
 mod player;
 mod settings;
 mod shortcuts;
+mod signin;
 mod state;
 mod tray;
 mod windows;
@@ -56,6 +57,7 @@ pub fn run() {
             commands::settings_get,
             commands::settings_set,
             commands::app_info,
+            signin::signin_external,
             integrations::lastfm::lastfm_auth_start,
             integrations::lastfm::lastfm_auth_finish,
             integrations::companion::companion_pending,

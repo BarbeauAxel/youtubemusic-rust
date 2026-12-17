@@ -23,9 +23,11 @@ tauri-plugin-autostart = "2"
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync", "time", "rt", "macros", "net"] }
+tokio = { version = "1", features = ["sync", "time", "rt", "macros", "net", "process"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "ws", "query"] }
 getrandom = "0.3"
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 url = "2"
@@ -33,6 +35,10 @@ souvlaki = "0.9"
 discord-rich-presence = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 md-5 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = "0.62"
 
 [profile.release]
 opt-level = 3

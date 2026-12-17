@@ -143,6 +143,20 @@ async function init() {
     renderLastfm();
   };
 
+  $("#signin").onclick = async () => {
+    const btn = $<HTMLButtonElement>("#signin");
+    btn.disabled = true;
+    $("#signin-status").textContent = "A browser window opened: sign in there. It closes by itself when done.";
+    try {
+      const n = await invoke<number>("signin_external");
+      $("#signin-status").textContent = `Signed in (${n} cookies imported).`;
+    } catch (e) {
+      $("#signin-status").textContent = `Error: ${e}`;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
   const info = await invoke<{ name: string; version: string }>("app_info");
   $("#about").textContent = `${info.name} v${info.version}`;
 }

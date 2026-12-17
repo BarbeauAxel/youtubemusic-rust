@@ -26,6 +26,10 @@
     </nav>
     <main>
       <section id="tab-general" class="tab active">
+        <h2>Account</h2>
+        <div class="row"><span>Sign in with your browser<small>Google refuses sign-in inside embedded webviews. This opens Edge/Chrome with a temporary profile, copies the Google/YouTube session into the app, then deletes that profile.</small></span>
+          <span class="btns"><button id="signin" class="btn">Sign in</button></span></div>
+        <p class="hint" id="signin-status"></p>
         <h2>General</h2>
         <label class="row"><span>Launch at system startup</span><input type="checkbox" data-path="general.autostart" /></label>
         <label class="row"><span>Start minimized</span><input type="checkbox" data-path="general.startMinimized" /></label>

@@ -71,6 +71,18 @@ pub fn client_config_json(s: &Settings) -> String {
         .to_string()
 }
 
+/// Start page. `YTMR_START_URL` (debug aid) may override it, but only with an internal https URL.
+fn start_url() -> tauri::Result<Url> {
+    if let Some(u) = std::env::var("YTMR_START_URL")
+        .ok()
+        .and_then(|v| Url::parse(&v).ok())
+        .filter(allow_navigation)
+    {
+        return Ok(u);
+    }
+    Url::parse(HOME_URL).map_err(|e| tauri::Error::Io(std::io::Error::other(e)))
+}
+
 fn init_script(s: &Settings) -> String {
     format!(
         "window.__YTMR_CFG__={};\n{}",
@@ -120,31 +132,34 @@ pub fn create_main(app: &AppHandle) -> tauri::Result<()> {
         LogicalSize::new(size.width as f64 / scale, TITLEBAR_HEIGHT),
     )?;
 
-    let ytm = WebviewBuilder::new(
-        YTM_LABEL,
-        WebviewUrl::External(
-            Url::parse(HOME_URL).map_err(|e| tauri::Error::Io(std::io::Error::other(e)))?,
-        ),
-    )
-    .user_agent(USER_AGENT)
-    .initialization_script(init_script(&s))
-    .on_navigation({
-        let app = app.clone();
-        move |url| {
-            tracing::debug!("navigation: {url}");
-            if allow_navigation(url) {
-                true
-            } else {
-                if matches!(url.scheme(), "http" | "https" | "mailto") {
-                    use tauri_plugin_opener::OpenerExt;
-                    if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
-                        tracing::warn!("open external failed: {e}");
-                    }
+    let ytm = WebviewBuilder::new(YTM_LABEL, WebviewUrl::External(start_url()?))
+        .user_agent(USER_AGENT)
+        .initialization_script(init_script(&s))
+        .on_navigation({
+            let app = app.clone();
+            move |url| {
+                tracing::debug!("navigation: {url}");
+                if crate::signin::is_signin_url(url) {
+                    // Google refuses sign-in in embedded webviews: use the real browser instead.
+                    let app = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let _ = crate::signin::start_signin(app).await;
+                    });
+                    return false;
                 }
-                false
+                if allow_navigation(url) {
+                    true
+                } else {
+                    if matches!(url.scheme(), "http" | "https" | "mailto") {
+                        use tauri_plugin_opener::OpenerExt;
+                        if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
+                            tracing::warn!("open external failed: {e}");
+                        }
+                    }
+                    false
+                }
             }
-        }
-    });
+        });
     window.add_child(
         ytm,
         LogicalPosition::new(0.0, TITLEBAR_HEIGHT),

@@ -25,6 +25,7 @@
     "allow-companion-pending",
     "allow-companion-resolve",
     "allow-miniplayer-toggle",
-    "allow-app-info"
+    "allow-app-info",
+    "allow-signin-external"
   ]
 }
