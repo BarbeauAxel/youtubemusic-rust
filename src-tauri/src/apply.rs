@@ -9,6 +9,7 @@ pub fn apply(app: &AppHandle, old: &Settings, new: &Settings) {
     if old.general.autostart != new.general.autostart {
         sync_autostart(app, new.general.autostart);
     }
+    crate::integrations::apply(app, old, new);
     if old.shortcuts != new.shortcuts {
         crate::shortcuts::register(app, &new.shortcuts);
     }

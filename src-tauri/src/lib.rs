@@ -2,6 +2,7 @@
 
 mod apply;
 mod commands;
+mod integrations;
 mod media;
 mod player;
 mod settings;
@@ -36,6 +37,8 @@ pub fn run() {
         ))
         .manage(Arc::new(Hub::new()))
         .manage(SettingsState::default())
+        .manage(integrations::Tasks::default())
+        .manage(integrations::lastfm::PendingAuth::default())
         .invoke_handler(tauri::generate_handler![
             commands::player_report,
             commands::state_get,
@@ -52,6 +55,8 @@ pub fn run() {
             commands::settings_get,
             commands::settings_set,
             commands::app_info,
+            integrations::lastfm::lastfm_auth_start,
+            integrations::lastfm::lastfm_auth_finish,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -65,6 +70,7 @@ pub fn run() {
             tray::init(&handle)?;
             media::start(&handle);
             shortcuts::register(&handle, &s.shortcuts);
+            integrations::start_all(&handle, &s);
             Ok(())
         })
         .run(tauri::generate_context!());

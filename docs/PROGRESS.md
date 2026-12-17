@@ -10,7 +10,9 @@
 | 2. Player state + commands | done (injected script, Hub, `player_cmd`), untested against a logged-in session |
 | 3. System integration (tray, SMTC/MPRIS via souvlaki, global shortcuts) | done, compiles; not tested with a playing track |
 | 4. Settings window | done (UI + persistence), launched from the title bar |
-| 5-9 | pending |
+| 5. Discord Rich Presence | done, unit-tested logic; not tested against Discord |
+| 6. Last.fm (web auth, now playing, scrobble rules) | done, unit-tested rules/signature; not tested against Last.fm |
+| 7-9 | pending |
 
 ## Notes
 - First launch shows YouTube's consent page: the site loads in the webview.
