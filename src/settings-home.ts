@@ -5,7 +5,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { icon, type Icon } from "./inject/home/icons";
-import { CUSTOM, fullOrder, moveKey, setVisible, type CustomRow, type HomeLayout } from "./inject/home/model";
+import { addRow, CUSTOM, fullOrder, moveKey, setVisible, type CustomRow, type HomeLayout } from "./inject/home/model";
+import { drag } from "./inject/home/sortable";
 
 interface Entry {
   key: string;
@@ -86,7 +87,7 @@ async function refresh() {
 
 // ---------------------------------------------------------------- ordered lists
 
-type Reorder = (keys: string[]) => void;
+type Reorder = (keys: string[]) => unknown;
 
 /** The whole row is the drag handle (Pointer Events); ↑ ↓ on the focused row does the same. */
 function draggable(row: HTMLElement, list: string, keys: string[], key: string, save: Reorder) {
@@ -109,28 +110,18 @@ function draggable(row: HTMLElement, list: string, keys: string[], key: string, 
     row.focus();
     row.setPointerCapture(down.pointerId);
     dragging = true;
-    row.classList.add("dragging");
-    let drop: { key: string; after: boolean } | null = null;
-    const clear = () => document.querySelectorAll("[data-drop]").forEach((n) => n.removeAttribute("data-drop"));
-    row.onpointermove = (e) => {
-      clear();
-      drop = null;
-      const other = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(`[data-list="${list}"]`);
-      if (!other || other.dataset.key === key) return;
-      const r = other.getBoundingClientRect();
-      drop = { key: other.dataset.key!, after: e.clientY > r.top + r.height / 2 };
-      other.dataset.drop = drop.after ? "after" : "before";
-    };
-    const end = (commit: boolean) => {
-      row.onpointermove = row.onpointerup = row.onpointercancel = null;
-      row.classList.remove("dragging");
-      clear();
-      dragging = false;
-      if (commit && drop) save(moveKey(keys, key, drop.key, drop.after));
-      else if (stale) void refresh();
-    };
-    row.onpointerup = () => end(true);
-    row.onpointercancel = () => end(false);
+    drag({
+      down,
+      node: row,
+      items: [...document.querySelectorAll<HTMLElement>(`[data-list="${list}"]`)],
+      axis: "y",
+      scroller: row.closest("main"),
+      drop: (other, after) => save(moveKey(keys, key, other.dataset.key!, after)),
+      end: () => {
+        dragging = false;
+        if (stale) void refresh();
+      },
+    });
   };
   return row;
 }
@@ -158,7 +149,7 @@ function item(children: Node[], off = false) {
 
 function renderSections() {
   const keys = view.sections.map((s) => s.key);
-  const save: Reorder = (order) => void update((l) => (l.sectionOrder = fullOrder(order, l.sectionOrder)));
+  const save: Reorder = (order) => update((l) => (l.sectionOrder = fullOrder(order, l.sectionOrder)));
   const rows = view.sections.map((s) => {
     const rename = field(`label:${s.key}`, view.layout.labels[s.key] ?? "", "Renommer", 80, (v) =>
       void update((l) => {
@@ -180,7 +171,7 @@ function renderSections() {
 
 function renderTags() {
   const keys = view.tags.map((t) => t.key);
-  const save: Reorder = (order) => void update((l) => (l.tags.order = fullOrder(order, l.tags.order)));
+  const save: Reorder = (order) => update((l) => (l.tags.order = fullOrder(order, l.tags.order)));
   const rows = view.tags.map((t) => {
     const eye = iconButton(`tag:${t.key}`, t.visible ? "eye" : "eyeOff", `${t.visible ? "Masquer" : "Afficher"} le tag ${t.title}`, () =>
       void update((l) => {
@@ -227,7 +218,7 @@ function addForm(row: CustomRow) {
 function rowCard(row: CustomRow) {
   const key = CUSTOM + row.id;
   const edit = (mutate: (r: CustomRow) => void) =>
-    void update((l) => {
+    update((l) => {
       const r = l.customRows.find((x) => x.id === row.id);
       if (r) mutate(r);
     });
@@ -311,7 +302,7 @@ export async function initHomeTab() {
     void update((l) => {
       const n = l.customRows.length;
       const id = `r${Date.now().toString(36)}`;
-      l.customRows.push({ id, name: n ? `Épinglés ${n + 1}` : "Épinglés", items: [] });
+      addRow(l, { id, name: n ? `Épinglés ${n + 1}` : "Épinglés", items: [] });
       // Visible even under a preset that hides unknown sections.
       setVisible(l, CUSTOM + id, true);
     });

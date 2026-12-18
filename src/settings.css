@@ -40,15 +40,13 @@ textarea { width: 100%; min-height: 260px; font-family: Consolas, monospace; fon
 .item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item.movable { cursor: grab; touch-action: none; user-select: none; }
 .item.movable:hover, .item.movable:focus-within { border-color: #fff; background: rgba(255,255,255,.05); outline: none; }
-.item.dragging { cursor: grabbing; opacity: .5; }
+.item[data-ytmr-dragging] { position: relative; z-index: 5; cursor: grabbing; border-color: #fff; background: #222; box-shadow: 0 14px 34px rgba(0,0,0,.7); }
 .item.off .name { opacity: .4; }
 .item .act { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; opacity: 0; }
 .item .act:hover { background: rgba(255,255,255,.15); }
 .item:hover .act, .item:focus-within .act { opacity: 1; }
 .item input.rename { min-width: 0; width: 180px; padding: 4px 12px; opacity: 0; }
 .item:hover input.rename, .item:focus-within input.rename, .item input.rename:not(:placeholder-shown) { opacity: 1; }
-.item[data-drop="before"] { box-shadow: 0 -4px 0 #fff; }
-.item[data-drop="after"] { box-shadow: 0 4px 0 #fff; }
 .card { border: 1px solid var(--panel-2); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
 .card > input { width: 100%; }
 .card input { min-width: 0; }

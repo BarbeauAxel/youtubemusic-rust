@@ -68,6 +68,12 @@ export function moveKey(order: string[], key: string, target: string, after: boo
   return out;
 }
 
+/** A new row starts at the top of the home page. */
+export function addRow(l: HomeLayout, row: CustomRow) {
+  l.customRows.push(row);
+  l.sectionOrder = [CUSTOM + row.id, ...l.sectionOrder];
+}
+
 export function setVisible(l: HomeLayout, key: string, visible: boolean) {
   l.hiddenSections = l.hiddenSections.filter((k) => k !== key);
   l.shownSections = l.shownSections.filter((k) => k !== key);

@@ -2,8 +2,9 @@
 
 import { HOME } from "../selectors";
 import { button, el, iconButton, shadowHost, toast, UI_CSS } from "./dom";
-import { CUSTOM, fullOrder, isVisible, moveKey, setVisible, type HomeLayout } from "./model";
+import { addRow, CUSTOM, fullOrder, isVisible, moveKey, setVisible, type HomeLayout } from "./model";
 import { newRowId } from "./pin";
+import { drag } from "./sortable";
 
 export interface Ctx {
   layout(): HomeLayout;
@@ -36,7 +37,7 @@ const keysOf = (ctx: Ctx) => ctx.sections().map((s) => s.dataset.ytmrKey!);
 
 function move(ctx: Ctx, key: string, target: string, after: boolean) {
   const present = keysOf(ctx);
-  void ctx.update((l) => {
+  return ctx.update((l) => {
     l.sectionOrder = moveKey(fullOrder(l.sectionOrder, present), key, target, after);
   });
 }
@@ -44,12 +45,12 @@ function move(ctx: Ctx, key: string, target: string, after: boolean) {
 function step(ctx: Ctx, key: string, delta: -1 | 1) {
   const keys = keysOf(ctx);
   const target = keys[keys.indexOf(key) + delta];
-  if (target) move(ctx, key, target, delta > 0);
+  if (target) void move(ctx, key, target, delta > 0);
 }
 
 function moveTag(ctx: Ctx, key: string, target: string, after: boolean) {
   const keys = ctx.tags().map((t) => t.key);
-  void ctx.update((l) => {
+  return ctx.update((l) => {
     l.tags.order = moveKey(fullOrder(l.tags.order, keys), key, target, after);
   });
 }
@@ -70,55 +71,18 @@ function component(ctx: Ctx, e: Event): { node: HTMLElement; tag: boolean } | nu
   return null;
 }
 
-/** Pointer-events drag: shows a drop indicator, applies on release, Escape cancels. */
+const byPosition = (a: HTMLElement, b: HTMLElement) => a.getBoundingClientRect().left - b.getBoundingClientRect().left;
+
 function startDrag(ctx: Ctx, node: HTMLElement, tag: boolean, down: PointerEvent) {
   const key = node.dataset.ytmrKey!;
-  let dragged = false;
-  let target: { el: HTMLElement; after: boolean } | null = null;
-  const clear = () => {
-    target?.el.removeAttribute("data-ytmr-drop");
-    target = null;
-  };
-  const onMove = (e: PointerEvent) => {
-    if (!dragged) {
-      if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 6) return;
-      dragged = true;
-      node.setAttribute("data-ytmr-dragging", "");
-    }
-    if (!tag && e.clientY < 120) window.scrollBy(0, -16);
-    else if (!tag && e.clientY > innerHeight - 160) window.scrollBy(0, 16);
-    clear();
-    for (const other of tag ? chips() : ctx.sections()) {
-      const r = other.getBoundingClientRect();
-      const inside = e.clientY >= r.top && e.clientY <= r.bottom && (!tag || (e.clientX >= r.left && e.clientX <= r.right));
-      if (!inside || other === node) continue;
-      target = { el: other, after: tag ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2 };
-      other.setAttribute("data-ytmr-drop", target.after ? "after" : "before");
-      break;
-    }
-  };
-  const finish = (apply: boolean) => {
-    node.removeEventListener("pointermove", onMove);
-    node.removeEventListener("pointerup", onUp);
-    node.removeEventListener("pointercancel", onCancel);
-    removeEventListener("keydown", onKey, true);
-    node.removeAttribute("data-ytmr-dragging");
-    if (apply && target) (tag ? moveTag : move)(ctx, key, target.el.dataset.ytmrKey!, target.after);
-    clear();
-  };
-  const onUp = () => finish(true);
-  const onCancel = () => finish(false);
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.stopImmediatePropagation();
-      finish(false);
-    }
-  };
-  node.setPointerCapture(down.pointerId);
-  node.addEventListener("pointermove", onMove);
-  node.addEventListener("pointerup", onUp);
-  node.addEventListener("pointercancel", onCancel);
-  addEventListener("keydown", onKey, true);
+  drag({
+    down,
+    node,
+    items: tag ? chips().sort(byPosition) : ctx.sections().filter((s) => s.offsetHeight),
+    axis: tag ? "x" : "y",
+    scroller: document.scrollingElement,
+    drop: (target, after) => (tag ? moveTag : move)(ctx, key, target.dataset.ytmrKey!, after),
+  });
 }
 
 /** Page-wide listeners of the edit mode; returns their removal. */
@@ -156,10 +120,10 @@ function listen(ctx: Ctx): () => void {
       if (!delta || (!tag && !ctx.sections().includes(node))) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!tag) return step(ctx, node.dataset.ytmrKey, delta);
+      if (!tag) return void step(ctx, node.dataset.ytmrKey, delta);
       const keys = ctx.tags().map((t) => t.key);
       const target = keys[keys.indexOf(node.dataset.ytmrKey) + delta];
-      if (target) moveTag(ctx, node.dataset.ytmrKey, target, delta > 0);
+      if (target) void moveTag(ctx, node.dataset.ytmrKey, target, delta > 0);
     },
     options,
   );
@@ -290,12 +254,16 @@ export function syncBar(ctx: Ctx) {
   const box = bar.shadowRoot!.querySelector(".root")!;
   const focused = (bar.shadowRoot!.activeElement as HTMLElement | null)?.title;
 
-  const addRow = () => {
+  const createRow = () => {
     void ctx
       .update((l) => {
-        l.customRows.push({ id: newRowId(), name: `Ma section ${l.customRows.length + 1}`, items: [] });
+        addRow(l, { id: newRowId(), name: `Ma section ${l.customRows.length + 1}`, items: [] });
       })
-      .then((ok) => ok && toast("Section ajoutée à l'accueil"));
+      .then((ok) => {
+        if (!ok) return;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        toast("Section ajoutée en haut de l'accueil");
+      });
   };
   box.replaceChildren(
     el(
@@ -307,7 +275,7 @@ export function syncBar(ctx: Ctx) {
           l.tags.hideBar = !l.tags.hideBar;
         });
       }),
-      button("+ Section", "Ajouter une section", addRow),
+      button("+ Section", "Ajouter une section", createRow),
       button("Terminé", "Quitter le mode édition", () => ctx.exit(), "primary"),
     ),
   );
@@ -322,7 +290,8 @@ export function destroyEditUi(contents: Element | null) {
   for (const node of [...(contents?.children ?? []), ...chips()] as HTMLElement[]) {
     for (const root of [node, node.shadowRoot])
       root?.querySelectorAll(":scope > .ytmr-tools, :scope > .ytmr-tag-tools").forEach((n) => n.remove());
-    for (const name of ["data-ytmr-drop", "data-ytmr-off", "data-ytmr-editing", "data-ytmr-dragging"]) node.removeAttribute(name);
+    node.style.transform = node.style.transition = "";
+    for (const name of ["data-ytmr-off", "data-ytmr-editing", "data-ytmr-dragging"]) node.removeAttribute(name);
     if (node.dataset.ytmrKey) node.removeAttribute("tabindex");
   }
 }

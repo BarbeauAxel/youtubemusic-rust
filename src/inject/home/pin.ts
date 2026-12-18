@@ -3,7 +3,7 @@
 
 import { HOME } from "../selectors";
 import { button, el, shadowHost, toast, UI_CSS } from "./dom";
-import { CUSTOM, type HomeLayout, type PinnedItem } from "./model";
+import { addRow, CUSTOM, type HomeLayout, type PinnedItem } from "./model";
 
 type Update = (mutate: (l: HomeLayout) => void) => Promise<boolean>;
 
@@ -57,7 +57,7 @@ export function syncPinButton(layout: () => HomeLayout, update: Update) {
       if (!row) {
         const n = l.customRows.length;
         row = { id: newRowId(), name: n ? `Épinglés ${n + 1}` : "Épinglés", items: [] };
-        l.customRows.push(row);
+        addRow(l, row);
       }
       if (!row.items.some((i) => i.url === url)) row.items.push(item);
       // A pinned item must be visible, even if rows were hidden by a preset.

@@ -29,3 +29,5 @@
 - **Never an empty home**: when the "hide new sections" policy matches nothing, everything is shown again after 4 s.
 - **Secondary windows are built on their own thread** (`open_local`): creating a webview from a synchronous command deadlocked WebView2, so the settings button and mini player froze the app.
 - **No drag handle or ↑↓ buttons** (user feedback): the whole framed block is draggable, actions show on hover, arrow keys remain for the keyboard. While editing, the site content inside a block is inert (`pointer-events: none`). Tags are edited on the chips themselves instead of in a separate panel.
+- **New rows go to the top** of the home page (user feedback): their key is put first in `sectionOrder`.
+- **Drag animation (`sortable.ts`)** is shared by the page and the settings, using inline transforms only; the saved order takes over once the block has settled. Disabled motion (`prefers-reduced-motion`) removes the transitions.

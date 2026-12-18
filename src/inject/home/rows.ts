@@ -21,6 +21,7 @@ a { display: block; color: #fff; text-decoration: none; cursor: pointer; }
 .remove { position: absolute; top: 6px; right: 6px; opacity: 0; pointer-events: auto; background: rgba(0,0,0,.7); }
 li:hover .remove, .remove:focus-visible { opacity: 1; }
 :host([data-ytmr-editing]) { margin-top: 36px; }
+:host([data-ytmr-dragging]) > .ytmr-tools { opacity: 0 !important; }
 :host([data-ytmr-editing]) > :not(.ytmr-tools) { pointer-events: none; }
 :host([data-ytmr-off]) > :not(.ytmr-tools) { opacity: .35; }
 :host(:hover) > .ytmr-tools, :host(:focus-within) > .ytmr-tools { opacity: 1 !important; }

@@ -95,11 +95,11 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
         `${section}>*${ours},${chip}>*${ours}{pointer-events:none}`,
         `${section}[data-ytmr-off]>*${ours},${chip}[data-ytmr-off]>*${ours}{opacity:.35}`,
         `${section}:hover>.ytmr-tools,${section}:focus-within>.ytmr-tools,${chip}:hover>.ytmr-tag-tools,${chip}:focus-within>.ytmr-tag-tools{opacity:1!important}`,
-        `[data-ytmr-dragging]{cursor:grabbing!important;opacity:.5}`,
-        `${section}[data-ytmr-drop="before"]{box-shadow:0 -4px 0 #fff}`,
-        `${section}[data-ytmr-drop="after"]{box-shadow:0 4px 0 #fff}`,
-        `${chip}[data-ytmr-drop="before"]>${HOME.chipBox}{box-shadow:-4px 0 0 #fff}`,
-        `${chip}[data-ytmr-drop="after"]>${HOME.chipBox}{box-shadow:4px 0 0 #fff}`,
+        // Lifted block: above its neighbours, opaque, with a shadow.
+        `${section}[data-ytmr-dragging]{z-index:30;cursor:grabbing;outline:2px solid #fff;background-color:#181818!important;box-shadow:0 24px 60px rgba(0,0,0,.75)}`,
+        `${chip}[data-ytmr-dragging]{z-index:30;cursor:grabbing}`,
+        `${chip}[data-ytmr-dragging]>${HOME.chipBox}{outline:2px solid #fff;box-shadow:0 10px 24px rgba(0,0,0,.8)}`,
+        `${section}[data-ytmr-dragging]>.ytmr-tools,${chip}[data-ytmr-dragging]>.ytmr-tag-tools{opacity:0!important}`,
       );
     }
     return rules.join("\n");
@@ -342,7 +342,7 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
       if (e.ctrlKey && e.shiftKey && e.code === "KeyE") {
         e.preventDefault();
         setEditing(!editing);
-      } else if (e.key === "Escape" && editing && !(e.composedPath()[0] instanceof HTMLInputElement)) {
+      } else if (e.key === "Escape" && editing && !document.querySelector("[data-ytmr-dragging]") && !(e.composedPath()[0] instanceof HTMLInputElement)) {
         setEditing(false);
       }
     },
