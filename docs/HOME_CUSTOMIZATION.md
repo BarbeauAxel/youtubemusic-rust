@@ -62,6 +62,7 @@ The key of a section or tag is its title, lower-cased, without accents, punctuat
   "hiddenSections": ["clips video"],
   "shownSections": [],
   "labels": { "ecouter a nouveau": "Mes favoris" },
+  "emojis": { "ecouter a nouveau": "🔥" },
   "tags": { "hideBar": false, "hidden": ["sport"], "order": ["detente", "energie"] },
   "newSections": "show",
   "customRows": [

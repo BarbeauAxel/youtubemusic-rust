@@ -82,6 +82,8 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
       `${home} [data-ytmr-label]{font-size:0!important}`,
       `${home} [data-ytmr-label]>*{display:none!important}`,
       `${home} [data-ytmr-label]::after{content:attr(data-ytmr-label);font-size:var(--ytmr-fs,24px)}`,
+      `${home} [data-ytmr-emoji]::before{content:attr(data-ytmr-emoji) "\\00a0"}`,
+      `${home} [data-ytmr-label][data-ytmr-emoji]::before{font-size:var(--ytmr-fs,24px)}`,
     );
     if (editing) {
       const section = `${list}>[data-ytmr-key]`;
@@ -131,6 +133,10 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
       if (n > 1) key = `${key} #${n}`;
       if (s.dataset.ytmrKey !== key) s.dataset.ytmrKey = key;
       if (titleEl) {
+        // A prefix of its own: the title (and its link) stays as the site made it.
+        const emoji = layout.emojis?.[key];
+        if (!emoji) titleEl.removeAttribute("data-ytmr-emoji");
+        else if (titleEl.getAttribute("data-ytmr-emoji") !== emoji) titleEl.setAttribute("data-ytmr-emoji", emoji);
         const label = layout.labels[key];
         if (label) {
           if (!titleEl.hasAttribute("data-ytmr-label")) {

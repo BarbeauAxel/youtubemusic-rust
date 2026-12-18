@@ -3,6 +3,7 @@
 import { HOME } from "../selectors";
 import { button, el, iconButton, shadowHost, toast, UI_CSS } from "./dom";
 import { addRow, CUSTOM, fullOrder, isVisible, moveKey, setVisible, type HomeLayout } from "./model";
+import { emojiPicker } from "./emoji";
 import { newRowId } from "./pin";
 import { drag } from "./sortable";
 
@@ -19,6 +20,9 @@ export interface Ctx {
 const TOOLS_CSS = `${UI_CSS}
 :host { display: block; position: absolute; top: 10px; right: 12px; z-index: 20; opacity: 0; transition: opacity .15s; cursor: default; }
 div { display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 24px; background: rgba(33,33,33,.96); box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+.emojis { flex-wrap: wrap; width: 312px; border-radius: 16px; padding: 10px; gap: 4px; }
+.emojis button.emoji { width: 34px; min-width: 34px; height: 34px; padding: 0; font-size: 18px; }
+.emojis input { flex: 1; min-width: 0; }
 span { font-size: 13px; color: #aaa; padding: 0 8px; white-space: nowrap; }
 `;
 
@@ -161,6 +165,26 @@ function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
     input.focus();
   };
 
+  const pickEmoji = () => {
+    const picker = emojiPicker(
+      ctx.layout().emojis?.[key] ?? "",
+      (emoji) => {
+        picker.replaceWith(box);
+        void ctx.update((l) => {
+          l.emojis ??= {};
+          if (emoji) l.emojis[key] = emoji;
+          else delete l.emojis[key];
+        });
+      },
+      () => {
+        picker.replaceWith(box);
+        box.querySelector("button")?.focus();
+      },
+    );
+    box.replaceWith(picker);
+    picker.querySelector("input")!.focus();
+  };
+
   controls.push(el("span", { text: visible ? "Glisser pour déplacer" : "Masquée" }));
   // A section without a visible title (artist suggestions) has nothing to rename.
   const renamable = custom || !!original;
@@ -168,7 +192,7 @@ function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
     iconButton(visible ? "eye" : "eyeOff", visible ? "Masquer" : "Afficher", () => {
       void ctx.update((l) => setVisible(l, key, !visible));
     }),
-    ...(renamable ? [iconButton("edit", "Renommer", rename)] : []),
+    ...(renamable ? [iconButton("smile", "Emoji", pickEmoji), iconButton("edit", "Renommer", rename)] : []),
   );
   if (custom) {
     controls.push(
@@ -178,6 +202,7 @@ function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
           l.sectionOrder = l.sectionOrder.filter((k) => k !== key);
           l.hiddenSections = l.hiddenSections.filter((k) => k !== key);
           delete l.labels[key];
+          delete l.emojis?.[key];
         });
       }),
     );
@@ -220,7 +245,7 @@ export function syncToolbars(ctx: Ctx) {
     section.toggleAttribute("data-ytmr-editing", true);
     section.tabIndex = 0;
     // Our own rows use a shadow root: the toolbar goes inside it.
-    sync(section.shadowRoot ?? section, "ytmr-tools", JSON.stringify([key, visible, ctx.layout().labels[key] ?? ""]), () =>
+    sync(section.shadowRoot ?? section, "ytmr-tools", JSON.stringify([key, visible, ctx.layout().labels[key] ?? "", ctx.layout().emojis?.[key] ?? ""]), () =>
       toolbar(ctx, section, key),
     );
   }

@@ -6,6 +6,7 @@ const PATHS = {
   edit: "M4 20l1-4L16.5 4.5l3 3L8 19z M14.5 6.5l3 3",
   trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13",
   close: "M6 6l12 12 M18 6L6 18",
+  smile: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 14c1 1.500 2.500 2 4 2s3-.500 4-2 M9 9.500v.500 M15 9.500v.500",
 };
 export type Icon = keyof typeof PATHS;
 

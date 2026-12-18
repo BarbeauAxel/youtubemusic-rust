@@ -17,6 +17,8 @@ const REGISTRY_KEY: &str = "homeRegistry";
 pub const MAX_KEYS: usize = 300;
 pub const MAX_KEY_LEN: usize = 200;
 pub const MAX_LABEL_LEN: usize = 80;
+/// One emoji can be a sequence of several characters.
+pub const MAX_EMOJI_LEN: usize = 16;
 pub const MAX_ROWS: usize = 20;
 pub const MAX_ITEMS_PER_ROW: usize = 50;
 pub const MAX_URL_LEN: usize = 2000;
@@ -95,6 +97,8 @@ pub struct HomeLayout {
     pub shown_sections: Vec<String>,
     /// Display-only renames: section key -> label.
     pub labels: BTreeMap<String, String>,
+    /// Shown before a section title: section key -> emoji.
+    pub emojis: BTreeMap<String, String>,
     pub tags: TagSettings,
     pub new_sections: NewSections,
     pub custom_rows: Vec<CustomRow>,
@@ -111,6 +115,7 @@ impl Default for HomeLayout {
             hidden_sections: Vec::new(),
             shown_sections: Vec::new(),
             labels: BTreeMap::new(),
+            emojis: BTreeMap::new(),
             tags: TagSettings::default(),
             new_sections: NewSections::Show,
             custom_rows: Vec::new(),
@@ -193,6 +198,13 @@ impl HomeLayout {
         for (k, v) in &self.labels {
             check_text("section key", k, MAX_KEY_LEN)?;
             check_text("label", v, MAX_LABEL_LEN)?;
+        }
+        if self.emojis.len() > MAX_KEYS {
+            return Err("too many emojis".into());
+        }
+        for (k, v) in &self.emojis {
+            check_text("section key", k, MAX_KEY_LEN)?;
+            check_text("emoji", v, MAX_EMOJI_LEN)?;
         }
         if self.custom_rows.len() > MAX_ROWS {
             return Err(format!("more than {MAX_ROWS} custom rows"));
@@ -610,6 +622,15 @@ pub fn home_edit_toggle(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn emojis_are_short_and_optional() {
+        let l = parse_layout(r#"{"version":1,"emojis":{"a":"👨‍👩‍👧"}}"#).unwrap();
+        assert_eq!(l.emojis["a"], "👨‍👩‍👧");
+        assert!(parse_layout(r#"{"version":1}"#).unwrap().emojis.is_empty());
+        let long = format!(r#"{{"version":1,"emojis":{{"a":"{}"}}}}"#, "x".repeat(17));
+        assert!(parse_layout(&long).is_err());
+    }
 
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|x| (*x).to_owned()).collect()

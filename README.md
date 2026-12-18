@@ -27,7 +27,7 @@ Il est inspiré de [ytmdesktop](https://github.com/ytmdesktop/ytmdesktop) (Elect
 Sur la page d'accueil, cliquez sur le crayon de la barre de titre (ou Ctrl+Maj+E), ou ouvrez **Réglages → Accueil**. Vous pouvez :
 
 - masquer la barre de tags, ou des tags un par un, et changer leur ordre ;
-- afficher, masquer, réordonner (glisser-déposer ou flèches) et renommer les sections ;
+- afficher, masquer, réordonner (glisser-déposer ou flèches) et renommer les sections, et mettre un emoji devant leur titre ;
 - épingler des playlists, albums et artistes dans vos propres rangées (tuile « + Ajouter » de la rangée, bouton « Épingler à l’accueil » flottant en bas à droite de leur page, ou par adresse dans les réglages) ;
 - appliquer un préréglage (YouTube par défaut, Minimal, Complet), exporter / importer la disposition en JSON, tout réinitialiser.
 

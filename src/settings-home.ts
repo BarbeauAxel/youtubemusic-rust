@@ -4,6 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { emojiPicker } from "./inject/home/emoji";
 import { icon, type Icon } from "./inject/home/icons";
 import { addRow, CUSTOM, fullOrder, moveKey, setVisible, type CustomRow, type HomeLayout } from "./inject/home/model";
 import { drag } from "./inject/home/sortable";
@@ -161,8 +162,27 @@ function renderSections() {
     const eye = iconButton(`show:${s.key}`, s.visible ? "eye" : "eyeOff", `${s.visible ? "Masquer" : "Afficher"} ${s.title}`, () =>
       void update((l) => setVisible(l, s.key, !s.visible)),
     );
-    const name = el("span", { className: "name", textContent: s.custom ? `${s.title} (ma rangée)` : s.title });
-    return draggable(item([name, rename, eye], !s.visible), "sections", keys, s.key, save);
+    const emoji = view.layout.emojis[s.key] ?? "";
+    const title = s.custom ? `${s.title} (ma rangée)` : s.title;
+    const name = el("span", { className: "name", textContent: emoji ? `${emoji} ${title}` : title });
+    const smile = iconButton(`emoji:${s.key}`, "smile", `Emoji de ${s.title}`, () => {
+      const open = row.nextElementSibling;
+      if (open?.classList.contains("emojis")) return open.remove();
+      const picker = emojiPicker(
+        emoji,
+        (chosen) => {
+          picker.remove();
+          void update((l) => {
+            if (chosen) l.emojis[s.key] = chosen;
+            else delete l.emojis[s.key];
+          });
+        },
+        () => picker.remove(),
+      );
+      row.after(picker);
+    });
+    const row = draggable(item([name, rename, smile, eye], !s.visible), "sections", keys, s.key, save);
+    return row;
   });
   $("#home-sections").replaceChildren(
     ...(rows.length ? rows : [el("p", { className: "hint", textContent: "Aucune section connue pour l’instant : ouvrez l’accueil une fois." })]),
@@ -228,6 +248,7 @@ function rowCard(row: CustomRow) {
       for (const list of ["sectionOrder", "hiddenSections", "shownSections"] as const)
         l[list] = l[list].filter((k) => k !== key);
       delete l.labels[key];
+      delete l.emojis[key];
     }),
   );
   // Items are identified by their position within the row.

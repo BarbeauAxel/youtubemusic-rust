@@ -53,3 +53,9 @@ textarea { width: 100%; min-height: 260px; font-family: Consolas, monospace; fon
 .add { display: flex; gap: 8px; margin: 6px 0; }
 .add input[type="text"] { flex: 1; min-width: 0; }
 .hint.error { color: var(--accent); }
+.emojis { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px; margin-bottom: 6px; background: var(--panel); border-radius: 10px; }
+.emojis button { height: 34px; min-width: 34px; border: 0; border-radius: 17px; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+.emojis button.emoji { font-size: 18px; }
+.emojis button.text { padding: 0 14px; }
+.emojis button:hover { background: rgba(255,255,255,.2); }
+.emojis input { min-width: 0; flex: 1; }

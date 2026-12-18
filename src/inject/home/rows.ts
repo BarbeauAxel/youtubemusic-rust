@@ -73,7 +73,9 @@ function build(row: CustomRow, layout: HomeLayout, editing: boolean, removeItem:
     ...row.items.map((it, i) => card({ ...it, onRemove: editing ? () => removeItem(i) : undefined })),
     addTile(onAdd),
   );
-  root.append(el("h2", { text: layout.labels[CUSTOM + row.id] ?? row.name }), list);
+  const key = CUSTOM + row.id;
+  const title = [layout.emojis?.[key], layout.labels[key] ?? row.name].filter(Boolean).join(" ");
+  root.append(el("h2", { text: title }), list);
   if (layout.liveRows && row.playlistId && !editing) {
     const playlistId = row.playlistId;
     playlistTracks(playlistId).then(
@@ -111,7 +113,7 @@ export function renderRows(
     else n.remove();
   });
   for (const [id, row] of wanted) {
-    const signature = JSON.stringify([row, layout.labels[CUSTOM + id], layout.liveRows, editing]);
+    const signature = JSON.stringify([row, layout.labels[CUSTOM + id], layout.emojis?.[CUSTOM + id], layout.liveRows, editing]);
     const old = existing.get(id);
     if (old?.dataset.ytmrSig === signature) continue;
     const node = build(row, layout, editing, (i) => removeItem(id, i), () => addTo(id));

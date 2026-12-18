@@ -18,6 +18,7 @@ export interface HomeLayout {
   hiddenSections: string[];
   shownSections: string[];
   labels: Record<string, string>;
+  emojis: Record<string, string>;
   tags: { hideBar: boolean; hidden: string[]; order: string[] };
   newSections: "show" | "hide";
   customRows: CustomRow[];
@@ -33,6 +34,7 @@ export const emptyLayout = (): HomeLayout => ({
   hiddenSections: [],
   shownSections: [],
   labels: {},
+  emojis: {},
   tags: { hideBar: false, hidden: [], order: [] },
   newSections: "show",
   customRows: [],
