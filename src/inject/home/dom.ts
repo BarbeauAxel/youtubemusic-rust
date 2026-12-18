@@ -49,7 +49,7 @@ export function toast(message: string) {
   document.querySelector(".ytmr-toast")?.remove();
   const [host, root] = shadowHost(
     "ytmr-toast",
-    `div { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); z-index: 3000; background: #212121; border: 1px solid #f44336; border-radius: 8px; padding: 10px 16px; font: 14px "Segoe UI", sans-serif; color: #fff; }`,
+    `div { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 3000; background: #212121; border: 1px solid #f44336; border-radius: 8px; padding: 10px 16px; font: 14px "Segoe UI", sans-serif; color: #fff; }`,
   );
   root.append(el("div", { text: message }));
   document.documentElement.append(host);

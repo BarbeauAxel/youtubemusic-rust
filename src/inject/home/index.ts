@@ -133,6 +133,23 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
     return { sections, tags };
   }
 
+  /** Gives our rows the same horizontal position and width as the site's own shelves. */
+  function alignRows() {
+    const list = contents();
+    const items = list?.querySelector<HTMLElement>(HOME.shelfItems);
+    if (!list || !items?.offsetWidth) return;
+    const rect = items.getBoundingClientRect();
+    const left = `${rect.left - list.getBoundingClientRect().left}px`;
+    const width = `${rect.width}px`;
+    for (const row of list.querySelectorAll<HTMLElement>(":scope > .ytmr-row")) {
+      if (row.style.marginLeft !== left) row.style.marginLeft = left;
+      if (row.style.width !== width) row.style.width = width;
+    }
+  }
+  addEventListener("resize", () => {
+    if (root.hasAttribute("data-ytmr-home")) alignRows();
+  });
+
   function clearMarks() {
     root.removeAttribute("data-ytmr-home");
     const b = browse();
@@ -166,6 +183,7 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
   function apply() {
     const found = mark();
     restyle();
+    alignRows();
     report(found.sections, found.tags, true);
     guardEmptyHome(found.sections.map((s) => s.key));
     if (editing) {

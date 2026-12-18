@@ -120,12 +120,14 @@ function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
   };
 
   if (!visible) controls.push(el("span", { text: "masquée" }));
+  // A section without a visible title (artist suggestions) has nothing to rename.
+  const renamable = custom || !!original;
   controls.push(
     handle,
     button(visible ? "👁" : "🚫", visible ? "Masquer" : "Afficher", () => {
       void ctx.update((l) => setVisible(l, key, !visible));
     }),
-    button("✎", "Renommer", rename),
+    ...(renamable ? [button("✎", "Renommer", rename)] : []),
     button("↑", "Monter", () => step(ctx, key, -1)),
     button("↓", "Descendre", () => step(ctx, key, 1)),
   );

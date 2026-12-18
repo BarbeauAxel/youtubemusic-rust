@@ -51,4 +51,4 @@ Set `RUST_LOG=ytmr_lib=debug` to see logs.
 ## Home customization (mission 2)
 - [x] Phase 1: DOM analysis (docs/HOME_CUSTOMIZATION.md), `HomeLayout` model, storage, validation, IPC, unit tests.
 - [x] Phases 2-3: marking, hide, reorder, continuation and SPA navigation. Checked on the real signed-out home with a headless Chrome harness (fake IPC).
-- [ ] Phases 4-9 (in-page parts of 5, 7, 8 are written, being tested).
+- [ ] Phases 4-9. In-page parts of 5, 7 and 8 (edit mode, pin button, custom rows, live rows) checked with the headless harness, not yet in the Tauri app.

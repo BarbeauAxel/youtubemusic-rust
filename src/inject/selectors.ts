@@ -42,6 +42,8 @@ export const HOME = {
   /** Inside a section. Never matches item titles. */
   sectionTitle:
     "ytmusic-carousel-shelf-basic-header-renderer .title, ytmusic-shelf-renderer > h2 .title, ytmusic-grid-renderer #header .title",
+  /** Item list of a site shelf (it carries the page margin): our rows copy its position and width. */
+  shelfItems: ":scope > ytmusic-carousel-shelf-renderer ytmusic-carousel #items",
   chipCloud: "ytmusic-chip-cloud-renderer",
   chipRow: "ytmusic-chip-cloud-renderer #chips",
   chip: "ytmusic-chip-cloud-chip-renderer",
