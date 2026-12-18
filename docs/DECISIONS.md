@@ -32,3 +32,4 @@
 - **New rows go to the top** of the home page (user feedback): their key is put first in `sectionOrder`.
 - **Drag animation (`sortable.ts`)** is shared by the page and the settings, using inline transforms only; the saved order takes over once the block has settled. Disabled motion (`prefers-reduced-motion`) removes the transitions.
 - **"+ Ajouter" tile in every custom row** (user feedback: the floating pin button was missed next to YouTube own "Pin to Listen again"). It offers the sidebar playlists (signed in, read from the guide entries data, not verified on a real account) or a pasted address.
+- **Covers are fetched on the home page**, not at pin time: one path covers the sidebar list, pasted addresses, the settings window and items pinned earlier. Uses `ytmusic-app.networkManager.fetch` so the site signs the request itself; no cookie or token is read by our code.

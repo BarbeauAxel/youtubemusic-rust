@@ -46,7 +46,7 @@ The key of a section or tag is its title, lower-cased, without accents, punctuat
 - YouTube gives sections no stable identifier. A title that changes (other interface language, "Mix pour <prénom>", daily themes) is a **new section**: its previous order, visibility and name do not apply to it.
 - The "Minimal" preset recognizes a few French and English titles. If it matches nothing and there is no custom row, everything is shown again after 4 s instead of leaving the home empty.
 - Sections are known only after they were displayed once (more appear while scrolling).
-- Live playlist rows are experimental (internal `youtubei/v1/browse`, no `SAPISIDHASH`): private playlists may not load, the row then shows its shortcuts.
+- Covers of pinned items and live playlist rows come from the site's internal `browse` call (through the app's own client). It may change without notice: an item then keeps its music-note icon, and a live row shows its shortcuts.
 - Sidebar and player bar are not customizable.
 - Maximum: 300 keys per list, 80 characters per label, 20 custom rows, 50 items per row, 256 KB per imported file.
 

@@ -8,6 +8,7 @@ import { destroyEditUi, syncBar, syncToolbars, type Ctx } from "./edit";
 import { CUSTOM, emptyLayout, isVisible, normalize, type HomeLayout } from "./model";
 import { syncPinButton } from "./pin";
 import { closeAddDialog, openAddDialog } from "./add";
+import { apiReady, pageInfo } from "./innertube";
 import { renderRows } from "./rows";
 
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -199,7 +200,36 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
     }
   }
 
+  /** Fetches the missing covers of pinned items, once per address and per page load. */
+  const looked = new Set<string>();
+  async function fillCovers() {
+    const missing = layout.customRows.flatMap((r) => r.items).filter((i) => !i.cover && !looked.has(i.url));
+    // Not ready: the next change of the page tries again.
+    if (!missing.length || !apiReady()) return;
+    missing.forEach((i) => looked.add(i.url));
+    const found = new Map<string, { title: string; cover: string }>();
+    await Promise.all(
+      missing.map((i) =>
+        pageInfo(i.url).then(
+          (info) => info.cover && found.set(i.url, info),
+          (e) => console.warn("[ytmr] no cover for a pinned item:", e?.message),
+        ),
+      ),
+    );
+    if (!found.size) return;
+    await update((l) => {
+      for (const item of l.customRows.flatMap((r) => r.items)) {
+        const info = found.get(item.url);
+        if (!info) continue;
+        item.cover = info.cover;
+        // Placeholder names given to pasted addresses.
+        if (info.title && ["Playlist", "Album", "Artiste", "Page"].includes(item.title)) item.title = info.title;
+      }
+    });
+  }
+
   function apply() {
+    void fillCovers();
     const found = mark();
     restyle();
     alignRows();
