@@ -54,4 +54,6 @@ export const HOME = {
     "ytmusic-responsive-header-renderer, ytmusic-detail-header-renderer, ytmusic-immersive-header-renderer, ytmusic-visual-header-renderer",
   headerTitle: "h1, .title",
   headerImage: "img",
+  /** Sidebar entries; when signed in they include the user's playlists. */
+  guideEntry: "ytmusic-guide-entry-renderer",
 } as const;

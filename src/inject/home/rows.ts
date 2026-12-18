@@ -1,7 +1,7 @@
 // User-created rows of pinned shortcuts, drawn to look like the site's carousels.
 // They are OUR elements appended to the section container; the site's nodes are never moved.
 
-import { el, iconButton, shadowHost, UI_CSS } from "./dom";
+import { button, el, iconButton, shadowHost, UI_CSS } from "./dom";
 import { playlistTracks } from "./innertube";
 import { CUSTOM, type CustomRow, type HomeLayout } from "./model";
 import { open } from "./navigate";
@@ -17,7 +17,8 @@ a { display: block; color: #fff; text-decoration: none; cursor: pointer; }
 .artist .cover { border-radius: 50%; }
 .title { margin-top: 10px; font-size: 14px; font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .sub { color: #aaa; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.empty { color: #aaa; font-size: 14px; }
+.add { width: 180px; height: 180px; flex-direction: column; border-radius: 8px; border: 1px dashed rgba(255,255,255,.4); background: none; pointer-events: auto; font-size: 14px; }
+.add b { font-size: 40px; font-weight: 300; line-height: 1; }
 .remove { position: absolute; top: 6px; right: 6px; opacity: 0; pointer-events: auto; background: rgba(0,0,0,.7); }
 li:hover .remove, .remove:focus-visible { opacity: 1; }
 :host([data-ytmr-editing]) { margin-top: 36px; }
@@ -59,21 +60,20 @@ function card(c: Card): HTMLLIElement {
   return li;
 }
 
-function build(row: CustomRow, layout: HomeLayout, editing: boolean, removeItem: (i: number) => void) {
+function addTile(onAdd: () => void): HTMLLIElement {
+  const tile = button("", "Ajouter une playlist, un album ou un artiste", onAdd, "add");
+  tile.append(el("b", { text: "+" }), el("span", { text: "Ajouter" }));
+  return el("li", {}, tile);
+}
+
+function build(row: CustomRow, layout: HomeLayout, editing: boolean, removeItem: (i: number) => void, onAdd: () => void) {
   const [host, root] = shadowHost("ytmr-row", ROW_CSS);
   const list = el("ul");
   list.append(
     ...row.items.map((it, i) => card({ ...it, onRemove: editing ? () => removeItem(i) : undefined })),
+    addTile(onAdd),
   );
   root.append(el("h2", { text: layout.labels[CUSTOM + row.id] ?? row.name }), list);
-  if (!row.items.length && !row.playlistId) {
-    root.append(
-      el("div", {
-        class: "empty",
-        text: "Vide. Ouvrez une playlist, un album ou un artiste puis « Épingler à l'accueil ».",
-      }),
-    );
-  }
   if (layout.liveRows && row.playlistId && !editing) {
     const playlistId = row.playlistId;
     playlistTracks(playlistId).then(
@@ -101,6 +101,7 @@ export function renderRows(
   layout: HomeLayout,
   editing: boolean,
   removeItem: (rowId: string, index: number) => void,
+  addTo: (rowId: string) => void,
 ) {
   const wanted = new Map(layout.customRows.map((r) => [r.id, r]));
   const existing = new Map<string, HTMLElement>();
@@ -113,7 +114,7 @@ export function renderRows(
     const signature = JSON.stringify([row, layout.labels[CUSTOM + id], layout.liveRows, editing]);
     const old = existing.get(id);
     if (old?.dataset.ytmrSig === signature) continue;
-    const node = build(row, layout, editing, (i) => removeItem(id, i));
+    const node = build(row, layout, editing, (i) => removeItem(id, i), () => addTo(id));
     node.dataset.ytmrRow = id;
     node.dataset.ytmrSig = signature;
     node.dataset.ytmrKey = CUSTOM + id;

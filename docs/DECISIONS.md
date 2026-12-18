@@ -31,3 +31,4 @@
 - **No drag handle or ↑↓ buttons** (user feedback): the whole framed block is draggable, actions show on hover, arrow keys remain for the keyboard. While editing, the site content inside a block is inert (`pointer-events: none`). Tags are edited on the chips themselves instead of in a separate panel.
 - **New rows go to the top** of the home page (user feedback): their key is put first in `sectionOrder`.
 - **Drag animation (`sortable.ts`)** is shared by the page and the settings, using inline transforms only; the saved order takes over once the block has settled. Disabled motion (`prefers-reduced-motion`) removes the transitions.
+- **"+ Ajouter" tile in every custom row** (user feedback: the floating pin button was missed next to YouTube own "Pin to Listen again"). It offers the sidebar playlists (signed in, read from the guide entries data, not verified on a real account) or a pasted address.

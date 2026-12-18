@@ -15,13 +15,22 @@ button { height: 36px; padding: 0 14px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
 const browseId = (): string =>
   (document.querySelector(HOME.browse) as (Element & { browseId?: string }) | null)?.browseId ?? "";
 
-/** Canonical URL of the current page if it can be pinned. */
-export function pinnableUrl(): string | null {
+/** Canonical URL of a page that can be pinned: the current one, or a pasted address. */
+export function pinnableUrl(address: string = location.href): string | null {
   const base = "https://music.youtube.com";
-  const list = new URLSearchParams(location.search).get("list");
-  if (location.pathname === "/playlist" && list) return `${base}/playlist?list=${encodeURIComponent(list)}`;
-  if (location.pathname.startsWith("/browse/MPRE")) return `${base}${location.pathname}`;
-  if (location.pathname.startsWith("/channel/") || location.pathname.startsWith("/@")) {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  if (url.origin !== base) return null;
+  const list = url.searchParams.get("list");
+  if ((url.pathname === "/playlist" || url.pathname === "/watch") && list)
+    return `${base}/playlist?list=${encodeURIComponent(list)}`;
+  if (url.pathname.startsWith("/browse/MPRE") || url.pathname.startsWith("/channel/")) return `${base}${url.pathname}`;
+  // `/@handle` only identifies the artist once the page is shown.
+  if (url.pathname.startsWith("/@") && url.pathname === location.pathname) {
     const id = browseId();
     return id.startsWith("UC") ? `${base}/channel/${encodeURIComponent(id)}` : null;
   }
@@ -40,7 +49,7 @@ export function newRowId(): string {
 }
 
 export function syncPinButton(layout: () => HomeLayout, update: Update) {
-  const url = pinnableUrl();
+  const url = location.pathname === "/watch" ? null : pinnableUrl();
   const old = document.querySelector<HTMLElement>(".ytmr-pin");
   if (!url) return old?.remove();
   if (old?.dataset.ytmrUrl === url) return;

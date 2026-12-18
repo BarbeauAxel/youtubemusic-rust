@@ -28,7 +28,7 @@ Sur la page d'accueil, cliquez sur le crayon de la barre de titre (ou Ctrl+Maj+E
 
 - masquer la barre de tags, ou des tags un par un, et changer leur ordre ;
 - afficher, masquer, réordonner (glisser-déposer ou flèches) et renommer les sections ;
-- épingler des playlists, albums et artistes dans vos propres rangées (bouton « Épingler à l'accueil » sur leur page, ou par adresse dans les réglages) ;
+- épingler des playlists, albums et artistes dans vos propres rangées (tuile « + Ajouter » de la rangée, bouton « Épingler à l’accueil » flottant en bas à droite de leur page, ou par adresse dans les réglages) ;
 - appliquer un préréglage (YouTube par défaut, Minimal, Complet), exporter / importer la disposition en JSON, tout réinitialiser.
 
 Les sections sont reconnues à leur titre : si YouTube le change, elle est traitée comme une nouvelle section. Détails, limites et format JSON : [docs/HOME_CUSTOMIZATION.md](docs/HOME_CUSTOMIZATION.md).

@@ -7,6 +7,7 @@ import { toast } from "./dom";
 import { destroyEditUi, syncBar, syncToolbars, type Ctx } from "./edit";
 import { CUSTOM, emptyLayout, isVisible, normalize, type HomeLayout } from "./model";
 import { syncPinButton } from "./pin";
+import { closeAddDialog, openAddDialog } from "./add";
 import { renderRows } from "./rows";
 
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -115,7 +116,7 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
   function mark(): { sections: Found[]; tags: Found[] } {
     const sections: Found[] = [];
     const list = contents();
-    if (list) renderRows(list, layout, editing, removeItem);
+    if (list) renderRows(list, layout, editing, removeItem, addTo);
     const used = new Map<string, number>();
     for (const node of list ? [...list.children].filter(isSection) : []) {
       const s = node as HTMLElement;
@@ -214,6 +215,7 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
   const pinButton = () => syncPinButton(() => layout, update);
 
   function leave() {
+    closeAddDialog();
     setEditing(false);
     clearMarks();
     report([], [], false);
@@ -294,6 +296,17 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
     });
   }
 
+  function addTo(rowId: string) {
+    const row = layout.customRows.find((r) => r.id === rowId);
+    if (!row) return;
+    openAddDialog(layout.labels[CUSTOM + rowId] ?? row.name, (item) =>
+      update((l) => {
+        const target = l.customRows.find((r) => r.id === rowId);
+        if (target && !target.items.some((i) => i.url === item.url)) target.items.push(item);
+      }),
+    );
+  }
+
   function setLayout(next: HomeLayout) {
     if (!next || next.version !== 1 || JSON.stringify(next) === JSON.stringify(layout)) return;
     layout = next;
@@ -342,7 +355,7 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
       if (e.ctrlKey && e.shiftKey && e.code === "KeyE") {
         e.preventDefault();
         setEditing(!editing);
-      } else if (e.key === "Escape" && editing && !document.querySelector("[data-ytmr-dragging]") && !(e.composedPath()[0] instanceof HTMLInputElement)) {
+      } else if (e.key === "Escape" && editing && !document.querySelector("[data-ytmr-dragging], .ytmr-add") && !(e.composedPath()[0] instanceof HTMLInputElement)) {
         setEditing(false);
       }
     },
@@ -353,9 +366,9 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
   for (const name of ["pushState", "replaceState"] as const) {
     const original = history[name].bind(history);
     history[name] = (...args: Parameters<History["pushState"]>) => {
-      const before = location.pathname;
+      const before = location.pathname + location.search;
       original(...args);
-      if (location.pathname !== before) queueMicrotask(onNavigate);
+      if (location.pathname + location.search !== before) queueMicrotask(onNavigate);
     };
   }
   addEventListener("popstate", () => queueMicrotask(onNavigate));
