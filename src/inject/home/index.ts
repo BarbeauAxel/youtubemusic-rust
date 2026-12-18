@@ -93,7 +93,6 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
         `${section},${chip}{position:relative;cursor:grab;user-select:none}`,
         `${section},${chip}>${HOME.chipBox}{outline:1px solid rgba(255,255,255,.35);transition:outline-color .15s,background-color .15s}`,
         `${section}{outline-offset:-4px;border-radius:12px}`,
-        `${list}>.ytmr-row{outline-offset:12px}`,
         `${chip}>${HOME.chipBox}{border-radius:8px}`,
         `${section}:hover,${section}:focus-within,${chip}:hover>${HOME.chipBox},${chip}:focus-within>${HOME.chipBox}{outline:2px solid #fff;background-color:rgba(255,255,255,.04)}`,
         // The site's own content is inert: the whole block is the drag handle.
@@ -166,11 +165,24 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
     // Hidden shelves have no box; with none visible the rows keep their centred default.
     const items = [...list.querySelectorAll<HTMLElement>(HOME.shelfItems)].find((n) => n.offsetWidth);
     const rect = items?.getBoundingClientRect();
-    const left = rect ? `${rect.left - list.getBoundingClientRect().left}px` : "";
-    const width = rect ? `${rect.width}px` : "";
+    const left = rect ? rect.left - list.getBoundingClientRect().left : null;
     for (const row of list.querySelectorAll<HTMLElement>(":scope > .ytmr-row")) {
-      if (row.style.marginLeft !== left) row.style.marginLeft = left;
-      if (row.style.width !== width) row.style.width = width;
+      // While editing, a row spans the list like a site section (same frame); the
+      // position of its content then comes from padding instead of margin.
+      // Inline, because the site's reset overrides the margin and padding of `:host`.
+      const box = {
+        paddingTop: "28px",
+        paddingBottom: "16px",
+        marginBottom: "24px",
+        boxSizing: "border-box",
+        marginLeft: editing ? "0px" : left === null ? "" : `${left}px`,
+        width: editing ? "100%" : rect ? `${rect.width}px` : "",
+        paddingLeft: editing && rect ? `${left}px` : "",
+        paddingRight: editing && rect ? `${list.getBoundingClientRect().width - left! - rect.width}px` : "",
+      };
+      for (const [name, value] of Object.entries(box) as [keyof typeof box, string][]) {
+        if (row.style[name] !== value) row.style[name] = value;
+      }
     }
   }
   addEventListener("resize", () => {

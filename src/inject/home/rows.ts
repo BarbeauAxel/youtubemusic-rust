@@ -8,7 +8,7 @@ import { open } from "./navigate";
 
 const ROW_CSS = `${UI_CSS}
 /* Centred like the site by default; alignRows() copies the exact box of a visible shelf. */
-:host { display: block; margin: 24px auto 40px; width: calc(100% - 196px); }
+:host { display: block; margin: 0 auto; width: calc(100% - 196px); }
 h2 { margin: 0 0 16px; font-size: 24px; font-weight: 700; }
 ul { display: flex; gap: 24px; margin: 0; padding: 0 0 8px; list-style: none; overflow-x: auto; scrollbar-width: thin; }
 li { flex: none; width: 180px; position: relative; }
@@ -21,7 +21,6 @@ a { display: block; color: #fff; text-decoration: none; cursor: pointer; }
 .add b { font-size: 40px; font-weight: 300; line-height: 1; }
 .remove { position: absolute; top: 6px; right: 6px; opacity: 0; pointer-events: auto; background: rgba(0,0,0,.7); }
 li:hover .remove, .remove:focus-visible { opacity: 1; }
-:host([data-ytmr-editing]) { margin-top: 36px; }
 :host([data-ytmr-dragging]) > .ytmr-tools { opacity: 0 !important; }
 :host([data-ytmr-editing]) > :not(.ytmr-tools) { pointer-events: none; }
 :host([data-ytmr-off]) > :not(.ytmr-tools) { opacity: .35; }
