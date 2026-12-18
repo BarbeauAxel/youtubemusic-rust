@@ -7,7 +7,8 @@ import { CUSTOM, type CustomRow, type HomeLayout } from "./model";
 import { open } from "./navigate";
 
 const ROW_CSS = `${UI_CSS}
-:host { display: block; margin: 8px 0 40px; }
+/* Centred like the site by default; alignRows() copies the exact box of a visible shelf. */
+:host { display: block; margin: 24px auto 40px; width: calc(100% - 196px); }
 h2 { margin: 0 0 16px; font-size: 24px; font-weight: 700; }
 ul { display: flex; gap: 24px; margin: 0; padding: 0 0 8px; list-style: none; overflow-x: auto; scrollbar-width: thin; }
 li { flex: none; width: 180px; position: relative; }

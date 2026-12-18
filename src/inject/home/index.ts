@@ -136,11 +136,12 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
   /** Gives our rows the same horizontal position and width as the site's own shelves. */
   function alignRows() {
     const list = contents();
-    const items = list?.querySelector<HTMLElement>(HOME.shelfItems);
-    if (!list || !items?.offsetWidth) return;
-    const rect = items.getBoundingClientRect();
-    const left = `${rect.left - list.getBoundingClientRect().left}px`;
-    const width = `${rect.width}px`;
+    if (!list) return;
+    // Hidden shelves have no box; with none visible the rows keep their centred default.
+    const items = [...list.querySelectorAll<HTMLElement>(HOME.shelfItems)].find((n) => n.offsetWidth);
+    const rect = items?.getBoundingClientRect();
+    const left = rect ? `${rect.left - list.getBoundingClientRect().left}px` : "";
+    const width = rect ? `${rect.width}px` : "";
     for (const row of list.querySelectorAll<HTMLElement>(":scope > .ytmr-row")) {
       if (row.style.marginLeft !== left) row.style.marginLeft = left;
       if (row.style.width !== width) row.style.width = width;
