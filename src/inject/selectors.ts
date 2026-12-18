@@ -30,3 +30,24 @@ ytmusic-player-bar .advertisement,
 #masthead-ad, .ytp-ad-module, .video-ads, ytd-promoted-sparkles-web-renderer,
 tp-yt-paper-dialog.ytmusic-popup-container:has(ytmusic-upsell-dialog-renderer) { display: none !important; }
 `;
+
+/** Home page customization (see docs/HOME_CUSTOMIZATION.md for the observed structure). */
+export const HOME = {
+  app: "ytmusic-app",
+  browse: "ytmusic-browse-response",
+  /** `browseId` of the browse element while it shows the home page. */
+  browseId: "FEmusic_home",
+  /** Inside the browse element. */
+  contents: "ytmusic-section-list-renderer > #contents",
+  /** Inside a section. Never matches item titles. */
+  sectionTitle:
+    "ytmusic-carousel-shelf-basic-header-renderer .title, ytmusic-shelf-renderer > h2 .title, ytmusic-grid-renderer #header .title",
+  chipCloud: "ytmusic-chip-cloud-renderer",
+  chipRow: "ytmusic-chip-cloud-renderer #chips",
+  chip: "ytmusic-chip-cloud-chip-renderer",
+  chipText: ".text",
+  pageHeader:
+    "ytmusic-responsive-header-renderer, ytmusic-detail-header-renderer, ytmusic-immersive-header-renderer, ytmusic-visual-header-renderer",
+  headerTitle: "h1, .title",
+  headerImage: "img",
+} as const;

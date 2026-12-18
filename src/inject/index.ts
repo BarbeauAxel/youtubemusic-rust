@@ -2,6 +2,8 @@
 // Event driven: no polling once the player bar is found. State goes to Rust only when it changed;
 // position is sent at most once per second.
 
+import { createHome } from "./home";
+import type { HomeLayout } from "./home/model";
 import { AD_HIDE_CSS, LIKE_ATTR, SEL } from "./selectors";
 
 interface Cfg {
@@ -25,6 +27,7 @@ interface Report {
 declare global {
   interface Window {
     __YTMR_CFG__?: Cfg;
+    __YTMR_HOME__?: HomeLayout;
     __ytmr?: unknown;
     __TAURI_INTERNALS__?: { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
   }
@@ -156,6 +159,11 @@ function main() {
   document.addEventListener("durationchange", skipAd, true);
   document.addEventListener("playing", skipAd, true);
 
+  // ---------- home page customization ----------
+  const invoke = (cmd: string, args?: Record<string, unknown>) =>
+    window.__TAURI_INTERNALS__?.invoke(cmd, args) ?? Promise.reject(new Error("no IPC"));
+  const home = createHome(invoke, window.__YTMR_HOME__ ?? null);
+
   // ---------- commands (called by Rust through eval) ----------
   const click = (sel: string) => $<HTMLElement>(sel)?.click();
   const api = {
@@ -199,6 +207,8 @@ function main() {
       click(SEL.dislikeButton);
     },
     configure,
+    home,
+    debugHome: home.debugHome,
   };
   window.__ytmr = api;
   Object.defineProperty(window, "__ytmr", { value: api, writable: false, configurable: false });
@@ -208,4 +218,12 @@ function main() {
   document.addEventListener("DOMContentLoaded", () => configure(cfg), { once: true });
 }
 
-main();
+// At document start even <html> may not exist yet.
+if (document.documentElement) main();
+else {
+  new MutationObserver((_, observer) => {
+    if (!document.documentElement) return;
+    observer.disconnect();
+    main();
+  }).observe(document, { childList: true });
+}

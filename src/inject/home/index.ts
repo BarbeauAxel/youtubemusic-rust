@@ -1,0 +1,356 @@
+// Home page customization: marks sections and tags with `data-ytmr-key`, generates one style
+// sheet from the layout, and watches the home container only while the home page is shown.
+// Nothing of the site is moved or removed.
+
+import { HOME } from "../selectors";
+import { toast } from "./dom";
+import { destroyEditUi, syncBar, syncToolbars, type Ctx } from "./edit";
+import { CUSTOM, emptyLayout, isVisible, normalize, type HomeLayout } from "./model";
+import { syncPinButton } from "./pin";
+import { renderRows } from "./rows";
+
+type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+interface Found {
+  key: string;
+  title: string;
+}
+
+const STORAGE = "ytmr.homeLayout";
+
+export function createHome(invoke: Invoke, initial: HomeLayout | null) {
+  const root = document.documentElement;
+  let layout = initial ?? emptyLayout();
+  try {
+    // Newer than the copy embedded when the webview was created (survives page reloads).
+    const stored = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
+    if (stored?.version === 1) layout = stored;
+  } catch {
+    /* storage unavailable: keep the embedded layout */
+  }
+
+  const style = document.createElement("style");
+  style.id = "__ytmr_home_style";
+  let observer: MutationObserver | null = null;
+  let observed: Node | null = null;
+  let editing = false;
+  let reported = "";
+  let noFilterTimer = 0;
+  let missingTimer = 0;
+
+  const browse = () => document.querySelector<HTMLElement & { browseId?: string }>(HOME.browse);
+  const onHomePath = () => location.pathname === "/";
+  const contentIsHome = () => (browse()?.browseId ?? HOME.browseId) === HOME.browseId;
+  const contents = () => browse()?.querySelector(HOME.contents) ?? null;
+  const isSection = (n: Element) => n.tagName.startsWith("YTMUSIC-") || n.classList.contains("ytmr-row");
+
+  // ---------- style sheet ----------
+  const q = (key: string) => `[data-ytmr-key="${key.replace(/["\\]/g, "\\$&")}"]`;
+
+  function css(): string {
+    const home = "html[data-ytmr-home]";
+    const list = `${home} ${HOME.browse} ${HOME.contents}`;
+    const chips = `${home} ${HOME.chipRow}`;
+    const rules: string[] = [];
+    // Sections: flex column + `order`, only when an order is saved.
+    if (layout.sectionOrder.length) {
+      rules.push(`${list}{display:flex!important;flex-direction:column}`, `${list}>*{order:10000}`);
+      layout.sectionOrder.forEach((k, i) => rules.push(`${list}>${q(k)}{order:${i}}`));
+    }
+    const hidden = layout.hiddenSections.map((k) => `${list}>${q(k)}`);
+    if (layout.newSections === "hide") {
+      // Only elements we identified can be hidden by the policy.
+      const kept = layout.shownSections.map((k) => `:not(${q(k)})`).join("");
+      hidden.push(
+        `html[data-ytmr-home]:not([data-ytmr-nofilter]) ${HOME.browse} ${HOME.contents}>[data-ytmr-key]:not([data-ytmr-key^="${CUSTOM}"])${kept}`,
+      );
+    }
+    const hide = editing ? "{opacity:.4}" : "{display:none!important}";
+    hidden.forEach((selector) => rules.push(selector + hide));
+    // Tags.
+    if (layout.tags.hideBar) rules.push(`${home} ${HOME.chipCloud}${hide}`);
+    if (layout.tags.order.length) {
+      rules.push(`${chips}{display:flex!important}`, `${chips}>*{order:10000}`);
+      layout.tags.order.forEach((k, i) => rules.push(`${chips}>${q(k)}{order:${i}}`));
+    }
+    layout.tags.hidden.forEach((k) => rules.push(`${chips}>${q(k)}${hide}`));
+    // Renamed titles: the original text stays in the DOM (it is the key), only the display changes.
+    rules.push(
+      `${home} [data-ytmr-label]{font-size:0!important}`,
+      `${home} [data-ytmr-label]>*{display:none!important}`,
+      `${home} [data-ytmr-label]::after{content:attr(data-ytmr-label);font-size:var(--ytmr-fs,24px)}`,
+    );
+    if (editing) {
+      rules.push(
+        `[data-ytmr-drop="before"]{box-shadow:0 -4px 0 #f44336}`,
+        `[data-ytmr-drop="after"]{box-shadow:0 4px 0 #f44336}`,
+      );
+    }
+    return rules.join("\n");
+  }
+
+  function restyle() {
+    const text = css();
+    if (style.textContent !== text) style.textContent = text;
+    if (!style.isConnected) root.appendChild(style);
+  }
+
+  // ---------- marking ----------
+  function mark(): { sections: Found[]; tags: Found[] } {
+    const sections: Found[] = [];
+    const list = contents();
+    if (list) renderRows(list, layout, editing, removeItem);
+    const used = new Map<string, number>();
+    for (const node of list ? [...list.children].filter(isSection) : []) {
+      const s = node as HTMLElement;
+      if (s.classList.contains("ytmr-row")) continue;
+      const titleEl = s.querySelector<HTMLElement>(HOME.sectionTitle);
+      const title = titleEl?.textContent?.trim() ?? "";
+      let key = normalize(title) || `type:${s.tagName.toLowerCase()}`;
+      const n = (used.get(key) ?? 0) + 1;
+      used.set(key, n);
+      if (n > 1) key = `${key} #${n}`;
+      if (s.dataset.ytmrKey !== key) s.dataset.ytmrKey = key;
+      if (titleEl) {
+        const label = layout.labels[key];
+        if (label) {
+          if (!titleEl.hasAttribute("data-ytmr-label")) {
+            titleEl.style.setProperty("--ytmr-fs", getComputedStyle(titleEl).fontSize);
+          }
+          if (titleEl.getAttribute("data-ytmr-label") !== label) titleEl.setAttribute("data-ytmr-label", label);
+        } else titleEl.removeAttribute("data-ytmr-label");
+      }
+      const fallback = s.tagName.includes("TASTEBUILDER") ? "Suggestions d'artistes" : s.tagName.toLowerCase();
+      sections.push({ key, title: title || fallback });
+    }
+    const tags: Found[] = [];
+    for (const chip of browse()?.querySelectorAll<HTMLElement>(`${HOME.chipRow} > ${HOME.chip}`) ?? []) {
+      const title = chip.querySelector(HOME.chipText)?.textContent?.trim() ?? "";
+      const key = normalize(title);
+      if (!key) continue;
+      if (chip.dataset.ytmrKey !== key) chip.dataset.ytmrKey = key;
+      tags.push({ key, title });
+    }
+    return { sections, tags };
+  }
+
+  function clearMarks() {
+    root.removeAttribute("data-ytmr-home");
+    const b = browse();
+    b?.querySelectorAll(".ytmr-row").forEach((n) => n.remove());
+    b?.querySelectorAll("[data-ytmr-key]").forEach((n) => n.removeAttribute("data-ytmr-key"));
+    b?.querySelectorAll("[data-ytmr-label]").forEach((n) => n.removeAttribute("data-ytmr-label"));
+  }
+
+  function report(sections: Found[], tags: Found[], onHome: boolean) {
+    const signature = JSON.stringify([sections, tags, onHome]);
+    if (signature === reported) return;
+    reported = signature;
+    invoke("home_registry_report", { sections, tags, onHome }).catch(() => {});
+  }
+
+  /** Never leave the home empty because titles did not match (other language, renamed section). */
+  function guardEmptyHome(keys: string[]) {
+    if (layout.newSections !== "hide" || !keys.length || keys.some((k) => isVisible(layout, k))) {
+      clearTimeout(noFilterTimer);
+      noFilterTimer = 0;
+      root.removeAttribute("data-ytmr-nofilter");
+    } else if (!noFilterTimer && !root.hasAttribute("data-ytmr-nofilter")) {
+      noFilterTimer = window.setTimeout(() => {
+        noFilterTimer = 0;
+        root.setAttribute("data-ytmr-nofilter", "");
+        console.warn("[ytmr] no section matches the layout: showing everything");
+      }, 4000);
+    }
+  }
+
+  function apply() {
+    const found = mark();
+    restyle();
+    report(found.sections, found.tags, true);
+    guardEmptyHome(found.sections.map((s) => s.key));
+    if (editing) {
+      syncToolbars(ctx);
+      syncBar(ctx);
+    }
+  }
+
+  // ---------- home lifecycle ----------
+  const pinButton = () => syncPinButton(() => layout, update);
+
+  function leave() {
+    setEditing(false);
+    clearMarks();
+    report([], [], false);
+  }
+
+  function refresh() {
+    pinButton();
+    if (onHomePath() && contentIsHome()) {
+      root.setAttribute("data-ytmr-home", "");
+      apply();
+    } else if (!contentIsHome()) {
+      // The content has been replaced by another page.
+      leave();
+      if (!onHomePath()) stop();
+    }
+  }
+
+  function observe(target: Node) {
+    if (observed === target) return;
+    observer?.disconnect();
+    observed = target;
+    observer = new MutationObserver(() => {
+      // At startup, narrow the observation as soon as the container exists.
+      const b = browse();
+      if (b && observed === root) observe(b);
+      // Synchronous: the callback runs before the next paint, so nothing flashes.
+      refresh();
+    });
+    observer.observe(target, { subtree: true, childList: true, characterData: true });
+  }
+
+  function stop() {
+    observer?.disconnect();
+    observer = null;
+    observed = null;
+  }
+
+  function onNavigate() {
+    clearTimeout(missingTimer);
+    if (onHomePath()) {
+      reported = "";
+      observe(browse() ?? root);
+      refresh();
+      missingTimer = window.setTimeout(() => {
+        if (onHomePath() && !contents()) console.warn("[ytmr] section container not found: check HOME selectors");
+      }, 10_000);
+    } else {
+      setEditing(false);
+      refresh();
+      // Fallback when the new page does not reuse the browse element (search, player…).
+      missingTimer = window.setTimeout(() => {
+        if (!onHomePath()) {
+          leave();
+          stop();
+        }
+        pinButton();
+      }, 1200);
+    }
+  }
+
+  // ---------- updates ----------
+  async function update(mutate: (l: HomeLayout) => void): Promise<boolean> {
+    const next = JSON.parse(JSON.stringify(layout)) as HomeLayout;
+    mutate(next);
+    try {
+      setLayout((await invoke("home_layout_set", { layout: next })) as HomeLayout);
+      return true;
+    } catch (e) {
+      console.warn("[ytmr] layout refused:", e);
+      toast(`Impossible d'enregistrer : ${String(e)}`);
+      return false;
+    }
+  }
+
+  function removeItem(rowId: string, index: number) {
+    void update((l) => {
+      l.customRows.find((r) => r.id === rowId)?.items.splice(index, 1);
+    });
+  }
+
+  function setLayout(next: HomeLayout) {
+    if (!next || next.version !== 1 || JSON.stringify(next) === JSON.stringify(layout)) return;
+    layout = next;
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(layout));
+    } catch {
+      /* not persisted in the page: Rust still has it */
+    }
+    root.removeAttribute("data-ytmr-nofilter");
+    restyle();
+    document.querySelector(".ytmr-pin")?.remove();
+    refresh();
+  }
+
+  // ---------- edit mode ----------
+  const rank = (key: string) => {
+    const i = layout.tags.order.indexOf(key);
+    return i < 0 ? 10_000 : i;
+  };
+
+  const ctx: Ctx = {
+    layout: () => layout,
+    update,
+    sections: () =>
+      [...(contents()?.children ?? [])]
+        .filter((n): n is HTMLElement => n instanceof HTMLElement && !!n.dataset.ytmrKey)
+        .map((n, i) => ({ n, i, o: Number(getComputedStyle(n).order) || 0 }))
+        .sort((a, b) => a.o - b.o || a.i - b.i)
+        .map((x) => x.n),
+    tags: () => mark().tags.sort((a, b) => rank(a.key) - rank(b.key)),
+    exit: () => setEditing(false),
+  };
+
+  function setEditing(on: boolean) {
+    if (on === editing || (on && !(onHomePath() && contentIsHome()))) return;
+    editing = on;
+    root.toggleAttribute("data-ytmr-edit", on);
+    if (!on) destroyEditUi(contents());
+    restyle();
+    if (on || root.hasAttribute("data-ytmr-home")) apply();
+  }
+
+  addEventListener(
+    "keydown",
+    (e) => {
+      if (e.ctrlKey && e.shiftKey && e.code === "KeyE") {
+        e.preventDefault();
+        setEditing(!editing);
+      } else if (e.key === "Escape" && editing && !(e.composedPath()[0] instanceof HTMLInputElement)) {
+        setEditing(false);
+      }
+    },
+    true,
+  );
+
+  // ---------- navigation (no polling) ----------
+  for (const name of ["pushState", "replaceState"] as const) {
+    const original = history[name].bind(history);
+    history[name] = (...args: Parameters<History["pushState"]>) => {
+      const before = location.pathname;
+      original(...args);
+      if (location.pathname !== before) queueMicrotask(onNavigate);
+    };
+  }
+  addEventListener("popstate", () => queueMicrotask(onNavigate));
+
+  // Start before anything is rendered, so hidden sections never flash.
+  restyle();
+  if (onHomePath()) {
+    root.setAttribute("data-ytmr-home", "");
+    observe(root);
+  }
+  document.addEventListener("DOMContentLoaded", onNavigate, { once: true });
+
+  invoke("home_layout_get").then(
+    (l) => setLayout(l as HomeLayout),
+    () => {},
+  );
+
+  function debugHome() {
+    const found = mark();
+    console.info(
+      `[ytmr] home: path=${location.pathname} browseId=${browse()?.browseId} observing=${!!observer} preset=${layout.preset}`,
+    );
+    console.table(
+      found.sections.map((s) => ({ ...s, visible: isVisible(layout, s.key), label: layout.labels[s.key] ?? "" })),
+    );
+    console.table(
+      found.tags.map((t) => ({ ...t, visible: !layout.tags.hideBar && !layout.tags.hidden.includes(t.key) })),
+    );
+    if (!contents()) console.warn("[ytmr] section container not found: check HOME selectors");
+    return { ...found, layout };
+  }
+
+  return { setLayout, toggleEdit: () => setEditing(!editing), debugHome };
+}
