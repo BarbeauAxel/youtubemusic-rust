@@ -48,6 +48,8 @@ export const HOME = {
   chipRow: "ytmusic-chip-cloud-renderer #chips",
   chip: "ytmusic-chip-cloud-chip-renderer",
   chipText: ".text",
+  /** The visible pill; the chip element itself has a 40px top padding. */
+  chipBox: ".gradient-box",
   pageHeader:
     "ytmusic-responsive-header-renderer, ytmusic-detail-header-renderer, ytmusic-immersive-header-renderer, ytmusic-visual-header-renderer",
   headerTitle: "h1, .title",

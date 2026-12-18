@@ -1,7 +1,7 @@
 // User-created rows of pinned shortcuts, drawn to look like the site's carousels.
 // They are OUR elements appended to the section container; the site's nodes are never moved.
 
-import { button, el, shadowHost, UI_CSS } from "./dom";
+import { el, iconButton, shadowHost, UI_CSS } from "./dom";
 import { playlistTracks } from "./innertube";
 import { CUSTOM, type CustomRow, type HomeLayout } from "./model";
 import { open } from "./navigate";
@@ -18,7 +18,12 @@ a { display: block; color: #fff; text-decoration: none; cursor: pointer; }
 .title { margin-top: 10px; font-size: 14px; font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .sub { color: #aaa; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .empty { color: #aaa; font-size: 14px; }
-.remove { position: absolute; top: 6px; right: 6px; }
+.remove { position: absolute; top: 6px; right: 6px; opacity: 0; pointer-events: auto; background: rgba(0,0,0,.7); }
+li:hover .remove, .remove:focus-visible { opacity: 1; }
+:host([data-ytmr-editing]) { margin-top: 36px; }
+:host([data-ytmr-editing]) > :not(.ytmr-tools) { pointer-events: none; }
+:host([data-ytmr-off]) > :not(.ytmr-tools) { opacity: .35; }
+:host(:hover) > .ytmr-tools, :host(:focus-within) > .ytmr-tools { opacity: 1 !important; }
 `;
 
 interface Card {
@@ -45,7 +50,11 @@ function card(c: Card): HTMLLIElement {
     open(c.url);
   });
   const li = el("li", { class: c.url.includes("/channel/") ? "artist" : "" }, a);
-  if (c.onRemove) li.append(button("✕", "Retirer", c.onRemove, "remove"));
+  if (c.onRemove) {
+    const remove = iconButton("close", "Retirer", c.onRemove);
+    remove.classList.add("remove");
+    li.append(remove);
+  }
   return li;
 }
 

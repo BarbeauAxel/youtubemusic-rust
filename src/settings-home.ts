@@ -4,6 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { icon, type Icon } from "./inject/home/icons";
 import { CUSTOM, fullOrder, moveKey, setVisible, type CustomRow, type HomeLayout } from "./inject/home/model";
 
 interface Entry {
@@ -37,8 +38,9 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function button(id: string, text: string, title: string, onclick: () => void, cls = "btn ghost small") {
-  const b = el("button", { type: "button", className: cls, textContent: text, title, onclick });
+function iconButton(id: string, name: Icon, title: string, onclick: () => void) {
+  const b = el("button", { type: "button", className: "act", title, onclick }, []);
+  b.append(icon(name));
   b.dataset.focus = id;
   b.setAttribute("aria-label", title);
   return b;
@@ -86,52 +88,51 @@ async function refresh() {
 
 type Reorder = (keys: string[]) => void;
 
-/** Drag handle (Pointer Events) plus ↑ ↓ buttons for keyboard users. */
-function mover(list: string, keys: string[], key: string, name: string, save: Reorder): HTMLElement[] {
-  const step = (dir: -1 | 1) => {
+/** The whole row is the drag handle (Pointer Events); ↑ ↓ on the focused row does the same. */
+function draggable(row: HTMLElement, list: string, keys: string[], key: string, save: Reorder) {
+  row.dataset.list = list;
+  row.dataset.key = key;
+  row.dataset.focus = `${list}:${key}`;
+  row.classList.add("movable");
+  row.tabIndex = 0;
+  row.title = "Glisser pour déplacer";
+  row.onkeydown = (e) => {
+    const dir = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
     const target = keys[keys.indexOf(key) + dir];
+    if (e.target !== row || !dir) return;
+    e.preventDefault();
     if (target !== undefined) save(moveKey(keys, key, target, dir > 0));
   };
-  const handle = el("span", { className: "handle", textContent: "⠿", title: "Glisser pour déplacer" });
-  handle.onpointerdown = (down) => {
-    if (down.button !== 0) return;
+  row.onpointerdown = (down) => {
+    if (down.button !== 0 || (down.target as Element).closest("button, input")) return;
     down.preventDefault();
-    handle.setPointerCapture(down.pointerId);
+    row.focus();
+    row.setPointerCapture(down.pointerId);
     dragging = true;
+    row.classList.add("dragging");
     let drop: { key: string; after: boolean } | null = null;
     const clear = () => document.querySelectorAll("[data-drop]").forEach((n) => n.removeAttribute("data-drop"));
-    handle.onpointermove = (e) => {
+    row.onpointermove = (e) => {
       clear();
       drop = null;
-      const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(`[data-list="${list}"]`);
-      if (!row || row.dataset.key === key) return;
-      const r = row.getBoundingClientRect();
-      drop = { key: row.dataset.key!, after: e.clientY > r.top + r.height / 2 };
-      row.dataset.drop = drop.after ? "after" : "before";
+      const other = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(`[data-list="${list}"]`);
+      if (!other || other.dataset.key === key) return;
+      const r = other.getBoundingClientRect();
+      drop = { key: other.dataset.key!, after: e.clientY > r.top + r.height / 2 };
+      other.dataset.drop = drop.after ? "after" : "before";
     };
     const end = (commit: boolean) => {
-      handle.onpointermove = handle.onpointerup = handle.onpointercancel = null;
+      row.onpointermove = row.onpointerup = row.onpointercancel = null;
+      row.classList.remove("dragging");
       clear();
       dragging = false;
       if (commit && drop) save(moveKey(keys, key, drop.key, drop.after));
       else if (stale) void refresh();
     };
-    handle.onpointerup = () => end(true);
-    handle.onpointercancel = () => end(false);
+    row.onpointerup = () => end(true);
+    row.onpointercancel = () => end(false);
   };
-  return [
-    handle,
-    button(`${list}:${key}:up`, "↑", `Monter ${name}`, () => step(-1)),
-    button(`${list}:${key}:down`, "↓", `Descendre ${name}`, () => step(1)),
-  ];
-}
-
-function toggle(id: string, checked: boolean, title: string, onchange: (v: boolean) => void) {
-  const input = el("input", { type: "checkbox", checked, title });
-  input.dataset.focus = id;
-  input.setAttribute("aria-label", title);
-  input.onchange = () => onchange(input.checked);
-  return input;
+  return row;
 }
 
 /** Saves on Enter or blur; `defaultValue` tells a pending edit apart from an untouched field. */
@@ -149,11 +150,8 @@ function field(id: string, value: string, placeholder: string, maxLength: number
   return input;
 }
 
-function listRow(list: string, key: string, children: Node[]) {
-  const row = el("div", { className: "item" }, children);
-  row.dataset.list = list;
-  row.dataset.key = key;
-  return row;
+function item(children: Node[], off = false) {
+  return el("div", { className: off ? "item off" : "item" }, children);
 }
 
 // ---------------------------------------------------------------- rendering
@@ -161,19 +159,20 @@ function listRow(list: string, key: string, children: Node[]) {
 function renderSections() {
   const keys = view.sections.map((s) => s.key);
   const save: Reorder = (order) => void update((l) => (l.sectionOrder = fullOrder(order, l.sectionOrder)));
-  const rows = view.sections.map((s) =>
-    listRow("sections", s.key, [
-      ...mover("sections", keys, s.key, s.title, save),
-      el("span", { className: "name", textContent: s.custom ? `${s.title} (ma rangée)` : s.title, title: s.title }),
-      field(`label:${s.key}`, view.layout.labels[s.key] ?? "", "Renommer", 80, (v) =>
-        void update((l) => {
-          if (v && v !== s.title) l.labels[s.key] = v;
-          else delete l.labels[s.key];
-        }),
-      ),
-      toggle(`show:${s.key}`, s.visible, `Afficher ${s.title}`, (v) => void update((l) => setVisible(l, s.key, v))),
-    ]),
-  );
+  const rows = view.sections.map((s) => {
+    const rename = field(`label:${s.key}`, view.layout.labels[s.key] ?? "", "Renommer", 80, (v) =>
+      void update((l) => {
+        if (v && v !== s.title) l.labels[s.key] = v;
+        else delete l.labels[s.key];
+      }),
+    );
+    rename.classList.add("rename");
+    const eye = iconButton(`show:${s.key}`, s.visible ? "eye" : "eyeOff", `${s.visible ? "Masquer" : "Afficher"} ${s.title}`, () =>
+      void update((l) => setVisible(l, s.key, !s.visible)),
+    );
+    const name = el("span", { className: "name", textContent: s.custom ? `${s.title} (ma rangée)` : s.title });
+    return draggable(item([name, rename, eye], !s.visible), "sections", keys, s.key, save);
+  });
   $("#home-sections").replaceChildren(
     ...(rows.length ? rows : [el("p", { className: "hint", textContent: "Aucune section connue pour l’instant : ouvrez l’accueil une fois." })]),
   );
@@ -182,18 +181,16 @@ function renderSections() {
 function renderTags() {
   const keys = view.tags.map((t) => t.key);
   const save: Reorder = (order) => void update((l) => (l.tags.order = fullOrder(order, l.tags.order)));
-  const rows = view.tags.map((t) =>
-    listRow("tags", t.key, [
-      ...mover("tags", keys, t.key, t.title, save),
-      el("span", { className: "name", textContent: t.title }),
-      toggle(`tag:${t.key}`, t.visible, `Afficher le tag ${t.title}`, (v) =>
-        void update((l) => {
-          l.tags.hidden = l.tags.hidden.filter((k) => k !== t.key);
-          if (!v) l.tags.hidden.push(t.key);
-        }),
-      ),
-    ]),
-  );
+  const rows = view.tags.map((t) => {
+    const eye = iconButton(`tag:${t.key}`, t.visible ? "eye" : "eyeOff", `${t.visible ? "Masquer" : "Afficher"} le tag ${t.title}`, () =>
+      void update((l) => {
+        l.tags.hidden = l.tags.hidden.filter((k) => k !== t.key);
+        if (t.visible) l.tags.hidden.push(t.key);
+      }),
+    );
+    const name = el("span", { className: "name", textContent: t.title });
+    return draggable(item([name, eye], !t.visible), "tags", keys, t.key, save);
+  });
   $("#home-tags").replaceChildren(...rows);
 }
 
@@ -234,7 +231,7 @@ function rowCard(row: CustomRow) {
       const r = l.customRows.find((x) => x.id === row.id);
       if (r) mutate(r);
     });
-  const remove = button(`del:${row.id}`, "Supprimer la rangée", "Supprimer la rangée", () =>
+  const remove = iconButton(`del:${row.id}`, "trash", "Supprimer la rangée", () =>
     void update((l) => {
       l.customRows = l.customRows.filter((r) => r.id !== row.id);
       for (const list of ["sectionOrder", "hiddenSections", "shownSections"] as const)
@@ -242,17 +239,15 @@ function rowCard(row: CustomRow) {
       delete l.labels[key];
     }),
   );
-  const items = row.items.map((item, i) => {
-    const move = (to: number) =>
-      edit((r) => {
-        if (to >= 0 && to < r.items.length) r.items.splice(to, 0, ...r.items.splice(i, 1));
-      });
-    return el("div", { className: "item" }, [
-      button(`item:${row.id}:${i}:up`, "↑", `Monter ${item.title}`, () => move(i - 1)),
-      button(`item:${row.id}:${i}:down`, "↓", `Descendre ${item.title}`, () => move(i + 1)),
-      el("span", { className: "name", textContent: item.title, title: item.url }),
-      button(`item:${row.id}:${i}:del`, "✕", `Retirer ${item.title}`, () => edit((r) => r.items.splice(i, 1))),
+  // Items are identified by their position within the row.
+  const positions = row.items.map((_, i) => String(i));
+  const reorder: Reorder = (order) => edit((r) => (r.items = order.map((i) => r.items[Number(i)])));
+  const items = row.items.map((it, i) => {
+    const node = item([
+      el("span", { className: "name", textContent: it.title, title: it.url }),
+      iconButton(`item:${row.id}:${i}:del`, "close", `Retirer ${it.title}`, () => edit((r) => r.items.splice(i, 1))),
     ]);
+    return draggable(node, `items-${row.id}`, positions, String(i), reorder);
   });
   const card = el("div", { className: "card" }, [
     el("div", { className: "item" }, [
@@ -280,7 +275,7 @@ function rowCard(row: CustomRow) {
 }
 
 function render() {
-  const focused = (document.activeElement as HTMLElement | null)?.dataset.focus;
+  const focused = (document.activeElement as HTMLElement | null)?.dataset?.focus;
   const l = view.layout;
   $("#home-preset").textContent = `Préréglage actif : ${PRESETS[l.preset]}`;
   $<HTMLInputElement>("#home-hide-bar").checked = l.tags.hideBar;

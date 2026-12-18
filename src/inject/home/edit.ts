@@ -1,7 +1,7 @@
 // Edit mode. Everything here is created when the mode starts and destroyed when it ends.
 
 import { HOME } from "../selectors";
-import { button, el, shadowHost, toast, UI_CSS } from "./dom";
+import { button, el, iconButton, shadowHost, toast, UI_CSS } from "./dom";
 import { CUSTOM, fullOrder, isVisible, moveKey, setVisible, type HomeLayout } from "./model";
 import { newRowId } from "./pin";
 
@@ -16,18 +16,20 @@ export interface Ctx {
 }
 
 const TOOLS_CSS = `${UI_CSS}
-:host { display: block; }
-div { display: flex; gap: 6px; align-items: center; margin: 0 0 8px; padding: 6px; border: 1px dashed #f44336; border-radius: 8px; background: rgba(33,33,33,.95); width: fit-content; }
-.handle { cursor: grab; touch-action: none; }
-span { font-size: 12px; color: #aaa; margin-right: 6px; }
+:host { display: block; position: absolute; top: 10px; right: 12px; z-index: 20; opacity: 0; transition: opacity .15s; cursor: default; }
+div { display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 24px; background: rgba(33,33,33,.96); box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+span { font-size: 13px; color: #aaa; padding: 0 8px; white-space: nowrap; }
+`;
+
+const TAG_CSS = `${UI_CSS}
+:host { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 5; opacity: 0; pointer-events: auto; }
+button.icon { width: 28px; min-width: 28px; height: 28px; background: #212121; }
+button.icon:hover { background: #444; }
 `;
 
 const BAR_CSS = `${UI_CSS}
-.bar { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 2500; display: flex; gap: 8px; align-items: center; background: #212121; border: 1px solid #444; border-radius: 10px; padding: 8px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.6); white-space: nowrap; font-size: 14px; }
-.tags { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); z-index: 2500; display: flex; flex-wrap: wrap; gap: 6px; width: max-content; max-width: 80vw; max-height: 40vh; overflow: auto; background: #212121; border: 1px solid #444; border-radius: 10px; padding: 10px; }
-.tag { display: flex; gap: 2px; align-items: center; background: #2c2c2c; border-radius: 8px; padding: 3px 4px 3px 10px; font-size: 13px; }
-.tag.off span { opacity: .4; text-decoration: line-through; }
-.tag button { min-width: 24px; height: 24px; padding: 0 4px; }
+.bar { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 2500; display: flex; gap: 8px; align-items: center; background: #212121; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; padding: 8px 8px 8px 20px; box-shadow: 0 8px 28px rgba(0,0,0,.6); white-space: nowrap; font-size: 14px; }
+.bar span { color: #aaa; margin-right: 8px; }
 `;
 
 const keysOf = (ctx: Ctx) => ctx.sections().map((s) => s.dataset.ytmrKey!);
@@ -45,44 +47,123 @@ function step(ctx: Ctx, key: string, delta: -1 | 1) {
   if (target) move(ctx, key, target, delta > 0);
 }
 
+function moveTag(ctx: Ctx, key: string, target: string, after: boolean) {
+  const keys = ctx.tags().map((t) => t.key);
+  void ctx.update((l) => {
+    l.tags.order = moveKey(fullOrder(l.tags.order, keys), key, target, after);
+  });
+}
+
+const chips = () => [...document.querySelectorAll<HTMLElement>(`${HOME.chipRow} > ${HOME.chip}[data-ytmr-key]`)];
+
+/** The section or tag under an event, unless it hit one of our own controls. */
+function component(ctx: Ctx, e: Event): { node: HTMLElement; tag: boolean } | null {
+  const path = e.composedPath();
+  if (path.some((n) => n instanceof HTMLButtonElement || n instanceof HTMLInputElement)) return null;
+  const sections = ctx.sections();
+  const tags = chips();
+  for (const n of path) {
+    if (!(n instanceof HTMLElement)) continue;
+    if (sections.includes(n)) return { node: n, tag: false };
+    if (tags.includes(n)) return { node: n, tag: true };
+  }
+  return null;
+}
+
 /** Pointer-events drag: shows a drop indicator, applies on release, Escape cancels. */
-function startDrag(ctx: Ctx, handle: HTMLElement, key: string, down: PointerEvent) {
-  down.preventDefault();
-  handle.setPointerCapture(down.pointerId);
+function startDrag(ctx: Ctx, node: HTMLElement, tag: boolean, down: PointerEvent) {
+  const key = node.dataset.ytmrKey!;
+  let dragged = false;
   let target: { el: HTMLElement; after: boolean } | null = null;
   const clear = () => {
     target?.el.removeAttribute("data-ytmr-drop");
     target = null;
   };
   const onMove = (e: PointerEvent) => {
-    if (e.clientY < 120) window.scrollBy(0, -16);
-    else if (e.clientY > innerHeight - 160) window.scrollBy(0, 16);
+    if (!dragged) {
+      if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 6) return;
+      dragged = true;
+      node.setAttribute("data-ytmr-dragging", "");
+    }
+    if (!tag && e.clientY < 120) window.scrollBy(0, -16);
+    else if (!tag && e.clientY > innerHeight - 160) window.scrollBy(0, 16);
     clear();
-    for (const s of ctx.sections()) {
-      const r = s.getBoundingClientRect();
-      if (e.clientY >= r.top && e.clientY <= r.bottom && s.dataset.ytmrKey !== key) {
-        target = { el: s, after: e.clientY > r.top + r.height / 2 };
-        s.setAttribute("data-ytmr-drop", target.after ? "after" : "before");
-        break;
-      }
+    for (const other of tag ? chips() : ctx.sections()) {
+      const r = other.getBoundingClientRect();
+      const inside = e.clientY >= r.top && e.clientY <= r.bottom && (!tag || (e.clientX >= r.left && e.clientX <= r.right));
+      if (!inside || other === node) continue;
+      target = { el: other, after: tag ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2 };
+      other.setAttribute("data-ytmr-drop", target.after ? "after" : "before");
+      break;
     }
   };
   const finish = (apply: boolean) => {
-    handle.removeEventListener("pointermove", onMove);
+    node.removeEventListener("pointermove", onMove);
+    node.removeEventListener("pointerup", onUp);
+    node.removeEventListener("pointercancel", onCancel);
     removeEventListener("keydown", onKey, true);
-    if (apply && target) move(ctx, key, target.el.dataset.ytmrKey!, target.after);
+    node.removeAttribute("data-ytmr-dragging");
+    if (apply && target) (tag ? moveTag : move)(ctx, key, target.el.dataset.ytmrKey!, target.after);
     clear();
   };
+  const onUp = () => finish(true);
+  const onCancel = () => finish(false);
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       e.stopImmediatePropagation();
       finish(false);
     }
   };
-  handle.addEventListener("pointermove", onMove);
-  handle.addEventListener("pointerup", () => finish(true), { once: true });
-  handle.addEventListener("pointercancel", () => finish(false), { once: true });
+  node.setPointerCapture(down.pointerId);
+  node.addEventListener("pointermove", onMove);
+  node.addEventListener("pointerup", onUp);
+  node.addEventListener("pointercancel", onCancel);
   addEventListener("keydown", onKey, true);
+}
+
+/** Page-wide listeners of the edit mode; returns their removal. */
+function listen(ctx: Ctx): () => void {
+  const abort = new AbortController();
+  const options = { capture: true, signal: abort.signal };
+  addEventListener(
+    "pointerdown",
+    (e) => {
+      const hit = e.button === 0 ? component(ctx, e) : null;
+      if (!hit) return;
+      e.preventDefault();
+      startDrag(ctx, hit.node, hit.tag, e);
+    },
+    options,
+  );
+  // Editing never plays, filters or navigates.
+  addEventListener(
+    "click",
+    (e) => {
+      if (!component(ctx, e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    options,
+  );
+  // Keyboard alternative to dragging: arrows on the focused component.
+  addEventListener(
+    "keydown",
+    (e) => {
+      const node = document.activeElement as HTMLElement | null;
+      if (!node?.dataset.ytmrKey) return;
+      const delta = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
+      const tag = chips().includes(node);
+      if (!delta || (!tag && !ctx.sections().includes(node))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!tag) return step(ctx, node.dataset.ytmrKey, delta);
+      const keys = ctx.tags().map((t) => t.key);
+      const target = keys[keys.indexOf(node.dataset.ytmrKey) + delta];
+      if (target) moveTag(ctx, node.dataset.ytmrKey, target, delta > 0);
+    },
+    options,
+  );
+  return () => abort.abort();
 }
 
 function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
@@ -93,9 +174,6 @@ function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
   const original = custom
     ? (ctx.layout().customRows.find((r) => CUSTOM + r.id === key)?.name ?? "")
     : (section.querySelector(HOME.sectionTitle)?.textContent?.trim() ?? "");
-
-  const handle = button("⠿", "Glisser pour déplacer", () => {}, "handle");
-  handle.addEventListener("pointerdown", (e) => startDrag(ctx, handle, key, e));
 
   const controls: HTMLElement[] = [];
   const rename = () => {
@@ -119,21 +197,18 @@ function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
     input.focus();
   };
 
-  if (!visible) controls.push(el("span", { text: "masquée" }));
+  controls.push(el("span", { text: visible ? "Glisser pour déplacer" : "Masquée" }));
   // A section without a visible title (artist suggestions) has nothing to rename.
   const renamable = custom || !!original;
   controls.push(
-    handle,
-    button(visible ? "👁" : "🚫", visible ? "Masquer" : "Afficher", () => {
+    iconButton(visible ? "eye" : "eyeOff", visible ? "Masquer" : "Afficher", () => {
       void ctx.update((l) => setVisible(l, key, !visible));
     }),
-    ...(renamable ? [button("✎", "Renommer", rename)] : []),
-    button("↑", "Monter", () => step(ctx, key, -1)),
-    button("↓", "Descendre", () => step(ctx, key, 1)),
+    ...(renamable ? [iconButton("edit", "Renommer", rename)] : []),
   );
   if (custom) {
     controls.push(
-      button("🗑", "Supprimer la rangée", () => {
+      iconButton("trash", "Supprimer la rangée", () => {
         void ctx.update((l) => {
           l.customRows = l.customRows.filter((r) => CUSTOM + r.id !== key);
           l.sectionOrder = l.sectionOrder.filter((k) => k !== key);
@@ -148,25 +223,56 @@ function toolbar(ctx: Ctx, section: HTMLElement, key: string): HTMLElement {
   return host;
 }
 
-/** Keeps one up-to-date toolbar per section. Safe to call after every change. */
+/** Replaces our control inside `parent` only when its signature changed. */
+function sync(parent: ParentNode, className: string, signature: string, build: () => HTMLElement) {
+  const old = [...parent.children].find((c) => c.classList.contains(className)) as HTMLElement | undefined;
+  if (old?.dataset.ytmrSig === signature) return;
+  const node = build();
+  node.dataset.ytmrSig = signature;
+  old?.remove();
+  parent.append(node);
+}
+
+function tagTools(ctx: Ctx, key: string, title: string, off: boolean): HTMLElement {
+  const [host, root] = shadowHost("ytmr-tag-tools", TAG_CSS);
+  const label = `${off ? "Afficher" : "Masquer"} ${title}`;
+  root.append(
+    iconButton(off ? "eyeOff" : "eye", label, () => {
+      void ctx.update((l) => {
+        l.tags.hidden = l.tags.hidden.filter((k) => k !== key);
+        if (!off) l.tags.hidden.push(key);
+      });
+    }),
+  );
+  return host;
+}
+
+/** Keeps one up-to-date control per section and tag. Safe to call after every change. */
 export function syncToolbars(ctx: Ctx) {
   for (const section of ctx.sections()) {
     const key = section.dataset.ytmrKey!;
-    const signature = JSON.stringify([key, isVisible(ctx.layout(), key), ctx.layout().labels[key] ?? ""]);
+    const visible = isVisible(ctx.layout(), key);
+    section.toggleAttribute("data-ytmr-off", !visible);
+    section.toggleAttribute("data-ytmr-editing", true);
+    section.tabIndex = 0;
     // Our own rows use a shadow root: the toolbar goes inside it.
-    const parent: ParentNode = section.shadowRoot ?? section;
-    const old = [...parent.children].find((c) => c.classList.contains("ytmr-tools")) as HTMLElement | undefined;
-    if (old?.dataset.ytmrSig === signature) continue;
-    const node = toolbar(ctx, section, key);
-    node.dataset.ytmrSig = signature;
-    old?.remove();
-    parent.prepend(node);
+    sync(section.shadowRoot ?? section, "ytmr-tools", JSON.stringify([key, visible, ctx.layout().labels[key] ?? ""]), () =>
+      toolbar(ctx, section, key),
+    );
+  }
+  for (const chip of chips()) {
+    const key = chip.dataset.ytmrKey!;
+    const off = ctx.layout().tags.hidden.includes(key);
+    chip.toggleAttribute("data-ytmr-off", off);
+    chip.tabIndex = 0;
+    const title = chip.querySelector(HOME.chipText)?.textContent?.trim() ?? key;
+    sync(chip, "ytmr-tag-tools", JSON.stringify([key, off]), () => tagTools(ctx, key, title, off));
   }
 }
 
 let bar: HTMLElement | null = null;
 let barSignature = "";
-let tagsOpen = false;
+let unlisten: (() => void) | null = null;
 
 export function syncBar(ctx: Ctx) {
   if (!bar) {
@@ -175,13 +281,12 @@ export function syncBar(ctx: Ctx) {
     document.documentElement.append(host);
     bar = host;
     barSignature = "";
+    unlisten = listen(ctx);
   }
-  const layout = ctx.layout();
-  const tags = tagsOpen ? ctx.tags() : [];
+  const hideBar = ctx.layout().tags.hideBar;
   // Rebuild only on change: a click must not be lost because the page mutated.
-  const signature = JSON.stringify([tagsOpen, tags, layout.tags]);
-  if (signature === barSignature) return;
-  barSignature = signature;
+  if (String(hideBar) === barSignature) return;
+  barSignature = String(hideBar);
   const box = bar.shadowRoot!.querySelector(".root")!;
   const focused = (bar.shadowRoot!.activeElement as HTMLElement | null)?.title;
 
@@ -192,67 +297,32 @@ export function syncBar(ctx: Ctx) {
       })
       .then((ok) => ok && toast("Section ajoutée à l'accueil"));
   };
-  const parts: Node[] = [
+  box.replaceChildren(
     el(
       "div",
       { class: "bar" },
-      el("span", { text: "Personnalisation de l'accueil" }),
-      button("Tags…", "Régler les tags", () => {
-        tagsOpen = !tagsOpen;
-        syncBar(ctx);
+      el("span", { text: "Glissez les blocs et les tags pour les déplacer" }),
+      button(hideBar ? "Afficher les tags" : "Masquer les tags", "Barre de tags", () => {
+        void ctx.update((l) => {
+          l.tags.hideBar = !l.tags.hideBar;
+        });
       }),
-      button("+ Ajouter une section", "Ajouter une section", addRow),
+      button("+ Section", "Ajouter une section", addRow),
       button("Terminé", "Quitter le mode édition", () => ctx.exit(), "primary"),
     ),
-  ];
-
-  if (tagsOpen) {
-    const keys = tags.map((t) => t.key);
-    const shift = (key: string, delta: -1 | 1) => {
-      const target = keys[keys.indexOf(key) + delta];
-      if (!target) return;
-      void ctx.update((l) => {
-        l.tags.order = moveKey(fullOrder(l.tags.order, keys), key, target, delta > 0);
-      });
-    };
-    parts.push(
-      el(
-        "div",
-        { class: "tags" },
-        button(layout.tags.hideBar ? "Afficher la barre" : "Masquer la barre", "Barre de tags", () => {
-          void ctx.update((l) => {
-            l.tags.hideBar = !l.tags.hideBar;
-          });
-        }),
-        ...tags.map((t) => {
-          const off = layout.tags.hidden.includes(t.key);
-          return el(
-            "div",
-            { class: off ? "tag off" : "tag" },
-            el("span", { text: t.title }),
-            button("←", `Avancer ${t.title}`, () => shift(t.key, -1)),
-            button("→", `Reculer ${t.title}`, () => shift(t.key, 1)),
-            button(off ? "🚫" : "👁", `${off ? "Afficher" : "Masquer"} ${t.title}`, () => {
-              void ctx.update((l) => {
-                l.tags.hidden = l.tags.hidden.filter((k) => k !== t.key);
-                if (!off) l.tags.hidden.push(t.key);
-              });
-            }),
-          );
-        }),
-      ),
-    );
-  }
-  box.replaceChildren(...parts);
+  );
   if (focused) box.querySelector<HTMLElement>(`[title="${CSS.escape(focused)}"]`)?.focus();
 }
 
 export function destroyEditUi(contents: Element | null) {
+  unlisten?.();
+  unlisten = null;
   bar?.remove();
   bar = null;
-  tagsOpen = false;
-  for (const section of contents?.children ?? []) {
-    (section.shadowRoot ?? section).querySelector(".ytmr-tools")?.remove();
-    section.removeAttribute("data-ytmr-drop");
+  for (const node of [...(contents?.children ?? []), ...chips()] as HTMLElement[]) {
+    for (const root of [node, node.shadowRoot])
+      root?.querySelectorAll(":scope > .ytmr-tools, :scope > .ytmr-tag-tools").forEach((n) => n.remove());
+    for (const name of ["data-ytmr-drop", "data-ytmr-off", "data-ytmr-editing", "data-ytmr-dragging"]) node.removeAttribute(name);
+    if (node.dataset.ytmrKey) node.removeAttribute("tabindex");
   }
 }

@@ -64,15 +64,16 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
         `html[data-ytmr-home]:not([data-ytmr-nofilter]) ${HOME.browse} ${HOME.contents}>[data-ytmr-key]:not([data-ytmr-key^="${CUSTOM}"])${kept}`,
       );
     }
-    const hide = editing ? "{opacity:.4}" : "{display:none!important}";
-    hidden.forEach((selector) => rules.push(selector + hide));
+    const hide = "{display:none!important}";
+    // While editing, hidden blocks stay on screen, faded (`data-ytmr-off`).
+    if (!editing) hidden.forEach((selector) => rules.push(selector + hide));
     // Tags.
-    if (layout.tags.hideBar) rules.push(`${home} ${HOME.chipCloud}${hide}`);
+    if (layout.tags.hideBar) rules.push(`${home} ${HOME.chipCloud}${editing ? "{opacity:.35}" : hide}`);
     if (layout.tags.order.length) {
       rules.push(`${chips}{display:flex!important}`, `${chips}>*{order:10000}`);
       layout.tags.order.forEach((k, i) => rules.push(`${chips}>${q(k)}{order:${i}}`));
     }
-    layout.tags.hidden.forEach((k) => rules.push(`${chips}>${q(k)}${hide}`));
+    if (!editing) layout.tags.hidden.forEach((k) => rules.push(`${chips}>${q(k)}${hide}`));
     // Renamed titles: the original text stays in the DOM (it is the key), only the display changes.
     rules.push(
       `${home} [data-ytmr-label]{font-size:0!important}`,
@@ -80,9 +81,25 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
       `${home} [data-ytmr-label]::after{content:attr(data-ytmr-label);font-size:var(--ytmr-fs,24px)}`,
     );
     if (editing) {
+      const section = `${list}>[data-ytmr-key]`;
+      const chip = `${chips}>[data-ytmr-key]`;
+      const ours = ":not(.ytmr-tools):not(.ytmr-tag-tools)";
       rules.push(
-        `[data-ytmr-drop="before"]{box-shadow:0 -4px 0 #f44336}`,
-        `[data-ytmr-drop="after"]{box-shadow:0 4px 0 #f44336}`,
+        `${section},${chip}{position:relative;cursor:grab;user-select:none}`,
+        `${section},${chip}>${HOME.chipBox}{outline:1px solid rgba(255,255,255,.35);transition:outline-color .15s,background-color .15s}`,
+        `${section}{outline-offset:-4px;border-radius:12px}`,
+        `${list}>.ytmr-row{outline-offset:12px}`,
+        `${chip}>${HOME.chipBox}{border-radius:8px}`,
+        `${section}:hover,${section}:focus-within,${chip}:hover>${HOME.chipBox},${chip}:focus-within>${HOME.chipBox}{outline:2px solid #fff;background-color:rgba(255,255,255,.04)}`,
+        // The site's own content is inert: the whole block is the drag handle.
+        `${section}>*${ours},${chip}>*${ours}{pointer-events:none}`,
+        `${section}[data-ytmr-off]>*${ours},${chip}[data-ytmr-off]>*${ours}{opacity:.35}`,
+        `${section}:hover>.ytmr-tools,${section}:focus-within>.ytmr-tools,${chip}:hover>.ytmr-tag-tools,${chip}:focus-within>.ytmr-tag-tools{opacity:1!important}`,
+        `[data-ytmr-dragging]{cursor:grabbing!important;opacity:.5}`,
+        `${section}[data-ytmr-drop="before"]{box-shadow:0 -4px 0 #fff}`,
+        `${section}[data-ytmr-drop="after"]{box-shadow:0 4px 0 #fff}`,
+        `${chip}[data-ytmr-drop="before"]>${HOME.chipBox}{box-shadow:-4px 0 0 #fff}`,
+        `${chip}[data-ytmr-drop="after"]>${HOME.chipBox}{box-shadow:4px 0 0 #fff}`,
       );
     }
     return rules.join("\n");
