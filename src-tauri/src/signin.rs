@@ -578,8 +578,9 @@ mod tests {
             parse_command_path("/usr/bin/brave --x"),
             Some(PathBuf::from("/usr/bin/brave"))
         );
-        assert!(is_chromium(Path::new(r"C:\a\msedge.exe")));
-        assert!(!is_chromium(Path::new(r"C:\Mozilla Firefox\firefox.exe")));
+        // `/` separates components on every OS.
+        assert!(is_chromium(Path::new("/a/msedge.exe")));
+        assert!(!is_chromium(Path::new("/Mozilla Firefox/firefox.exe")));
     }
 
     #[test]
