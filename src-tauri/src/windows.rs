@@ -266,14 +266,18 @@ pub fn toggle_main(app: &AppHandle) {
 }
 
 /// Opens (or focuses) a small local window backed by `<page>.html`.
+/// The window is built on its own thread: on Windows, creating a webview from a synchronous
+/// command or an event handler deadlocks the app.
 fn open_local(
     app: &AppHandle,
     label: &str,
     title: &str,
     size: (f64, f64),
     configure: impl FnOnce(
-        WebviewWindowBuilder<'_, tauri::Wry, AppHandle>,
-    ) -> WebviewWindowBuilder<'_, tauri::Wry, AppHandle>,
+            WebviewWindowBuilder<'_, tauri::Wry, AppHandle>,
+        ) -> WebviewWindowBuilder<'_, tauri::Wry, AppHandle>
+        + Send
+        + 'static,
 ) {
     if let Some(w) = app.get_webview_window(label) {
         let _ = w.show();
@@ -281,14 +285,21 @@ fn open_local(
         let _ = w.set_focus();
         return;
     }
-    let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App(format!("{label}.html").into()))
-        .title(title)
+    let (app, label, title) = (app.clone(), label.to_owned(), title.to_owned());
+    std::thread::spawn(move || {
+        let b = WebviewWindowBuilder::new(
+            &app,
+            &label,
+            WebviewUrl::App(format!("{label}.html").into()),
+        )
+        .title(&title)
         .inner_size(size.0, size.1)
         .decorations(false)
         .center();
-    if let Err(e) = configure(b).build() {
-        tracing::error!("cannot open {label}: {e}");
-    }
+        if let Err(e) = configure(b).build() {
+            tracing::error!("cannot open {label}: {e}");
+        }
+    });
 }
 
 pub fn open_settings(app: &AppHandle) {
