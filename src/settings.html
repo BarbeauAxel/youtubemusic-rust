@@ -19,6 +19,7 @@
   <div class="layout">
     <nav id="nav">
       <button data-tab="general" class="active">General</button>
+      <button data-tab="home">Accueil</button>
       <button data-tab="shortcuts">Shortcuts</button>
       <button data-tab="integrations">Integrations</button>
       <button data-tab="appearance">Appearance</button>
@@ -35,6 +36,40 @@
         <label class="row"><span>Start minimized</span><input type="checkbox" data-path="general.startMinimized" /></label>
         <label class="row"><span>Close button minimizes to tray</span><input type="checkbox" data-path="general.closeToTray" /></label>
         <label class="row"><span>Block ads and trackers (basic)<small>Hides promos and skips in-player ads</small></span><input type="checkbox" data-path="general.blockAds" /></label>
+      </section>
+
+      <section id="tab-home" class="tab" lang="fr">
+        <h2>Préréglages</h2>
+        <p class="hint" id="home-preset"></p>
+        <div class="btns wrap">
+          <button type="button" class="btn ghost" data-preset="default">YouTube par défaut</button>
+          <button type="button" class="btn ghost" data-preset="minimal">Minimal</button>
+          <button type="button" class="btn ghost" data-preset="complete">Complet</button>
+        </div>
+        <p class="hint" id="home-status" role="status"></p>
+
+        <h2>Sections</h2>
+        <p class="hint">Glissez la poignée ou utilisez les flèches. Le nouveau nom ne change que l’affichage.</p>
+        <div id="home-sections"></div>
+        <label class="row"><span>Masquer les nouvelles sections<small>Sinon elles s’affichent après les sections classées</small></span><input type="checkbox" id="home-new-hide" /></label>
+
+        <h2>Tags</h2>
+        <label class="row"><span>Masquer toute la barre de tags</span><input type="checkbox" id="home-hide-bar" /></label>
+        <div id="home-tags"></div>
+
+        <h2>Mes rangées</h2>
+        <p class="hint">Raccourcis vers des playlists, albums ou artistes. Le bouton « Épingler à l’accueil » de ces pages les ajoute aussi.</p>
+        <div id="home-rows"></div>
+        <div class="btns wrap"><button type="button" class="btn ghost" id="home-add-row">+ Nouvelle rangée</button></div>
+        <label class="row"><span>Contenu de playlist en direct (expérimental)<small>Utilise une API interne de YouTube ; les raccourcis restent affichés en cas d’échec</small></span><input type="checkbox" id="home-live" /></label>
+
+        <h2>Sauvegarde</h2>
+        <div class="btns wrap">
+          <button type="button" class="btn ghost" id="home-export">Exporter (JSON)</button>
+          <button type="button" class="btn ghost" id="home-import">Importer…</button>
+          <button type="button" class="btn" id="home-reset">Tout réinitialiser</button>
+          <input type="file" id="home-file" accept=".json,application/json" hidden />
+        </div>
       </section>
 
       <section id="tab-shortcuts" class="tab">

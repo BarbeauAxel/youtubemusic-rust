@@ -25,3 +25,19 @@ textarea { width: 100%; min-height: 260px; font-family: Consolas, monospace; fon
 .btn.ghost { background: var(--panel-2); color: var(--icon); }
 .btns { flex-direction: row !important; gap: 8px; }
 .client { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: var(--panel); border-radius: 8px; margin-bottom: 6px; }
+
+/* "Accueil" tab */
+.btns { display: flex; }
+.btns.wrap { flex-wrap: wrap; margin-bottom: 8px; }
+.btn.small { padding: 3px 9px; font-size: 12.5px; }
+.item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin-bottom: 4px; background: var(--panel); border-radius: 8px; border-block: 2px solid transparent; }
+.item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item input[type="text"] { min-width: 0; width: 180px; padding: 4px 8px; }
+.item[data-drop="before"] { border-top-color: var(--accent); }
+.item[data-drop="after"] { border-bottom-color: var(--accent); }
+.handle { cursor: grab; touch-action: none; user-select: none; color: var(--muted); padding: 0 4px; }
+.card { border: 1px solid var(--panel-2); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+.card > input { width: 100%; }
+.add { display: flex; gap: 8px; margin: 6px 0; }
+.add input[type="text"] { flex: 1; min-width: 0; }
+.hint.error { color: var(--accent); }

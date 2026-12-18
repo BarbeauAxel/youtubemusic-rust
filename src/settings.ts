@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { initHomeTab } from "./settings-home";
 
 type Json = Record<string, any>;
 let settings: Json = {};
@@ -113,6 +114,7 @@ async function init() {
       $(`#tab-${b.dataset.tab}`).classList.add("active");
     }),
   );
+  void initHomeTab().catch((e) => console.error(e));
   $("#min").onclick = () => void invoke("win_minimize");
   $("#close").onclick = () => void invoke("win_close");
 
