@@ -52,7 +52,8 @@ export function createHome(invoke: Invoke, initial: HomeLayout | null) {
     const home = "html[data-ytmr-home]";
     const list = `${home} ${HOME.browse} ${HOME.contents}`;
     const chips = `${home} ${HOME.chipRow}`;
-    const rules: string[] = [];
+    // Breathing room under the search bar, whichever section comes first.
+    const rules: string[] = [`${list}{padding-top:32px}`];
     // Sections: flex column + `order`, only when an order is saved.
     if (layout.sectionOrder.length) {
       rules.push(`${list}{display:flex!important;flex-direction:column}`, `${list}>*{order:10000}`);
