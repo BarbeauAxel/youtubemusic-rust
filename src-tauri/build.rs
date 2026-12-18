@@ -20,6 +20,15 @@ const COMMANDS: &[&str] = &[
     "companion_resolve",
     "miniplayer_toggle",
     "app_info",
+    "home_layout_get",
+    "home_layout_set",
+    "home_registry_report",
+    "home_view",
+    "home_preset",
+    "home_reset",
+    "home_export",
+    "home_import",
+    "home_edit_toggle",
     "signin_external",
 ];
 

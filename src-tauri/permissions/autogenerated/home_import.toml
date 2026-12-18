@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-home-import"
+description = "Enables the home_import command without any pre-configured scope."
+commands.allow = ["home_import"]
+
+[[permission]]
+identifier = "deny-home-import"
+description = "Denies the home_import command without any pre-configured scope."
+commands.deny = ["home_import"]

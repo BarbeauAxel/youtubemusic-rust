@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-home-edit-toggle"
+description = "Enables the home_edit_toggle command without any pre-configured scope."
+commands.allow = ["home_edit_toggle"]
+
+[[permission]]
+identifier = "deny-home-edit-toggle"
+description = "Denies the home_edit_toggle command without any pre-configured scope."
+commands.deny = ["home_edit_toggle"]

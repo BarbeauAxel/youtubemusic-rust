@@ -1,8 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "ytm-remote",
-  "description": "The remote YouTube Music page may ONLY push its player state. No other command, no plugin, no core API.",
+  "description": "The remote YouTube Music page may ONLY push its player state and read/write the home layout (validated in Rust). No other command, no plugin, no core API.",
   "remote": { "urls": ["https://music.youtube.com/*"] },
   "webviews": ["ytm"],
-  "permissions": ["allow-player-report"]
+  "permissions": [
+    "allow-player-report",
+    "allow-home-layout-get",
+    "allow-home-layout-set",
+    "allow-home-registry-report"
+  ]
 }

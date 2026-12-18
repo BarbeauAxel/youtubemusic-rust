@@ -47,3 +47,7 @@ Set `RUST_LOG=ytmr_lib=debug` to see logs.
 - No installer/release workflow yet; no auto-update; no custom font (system UI font used instead of ytmdesktop's Work Sans).
 - Companion tokens are stored in clear text in the local settings file.
 - Window state is saved on close/quit only (not on crash).
+
+## Home customization (mission 2)
+- [x] Phase 1: DOM analysis (docs/HOME_CUSTOMIZATION.md), `HomeLayout` model, storage, validation, IPC, unit tests.
+- [ ] Phases 2-9.

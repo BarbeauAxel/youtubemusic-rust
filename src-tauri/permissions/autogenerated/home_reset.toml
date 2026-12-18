@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-home-reset"
+description = "Enables the home_reset command without any pre-configured scope."
+commands.allow = ["home_reset"]
+
+[[permission]]
+identifier = "deny-home-reset"
+description = "Denies the home_reset command without any pre-configured scope."
+commands.deny = ["home_reset"]

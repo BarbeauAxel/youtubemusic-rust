@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-home-layout-set"
+description = "Enables the home_layout_set command without any pre-configured scope."
+commands.allow = ["home_layout_set"]
+
+[[permission]]
+identifier = "deny-home-layout-set"
+description = "Denies the home_layout_set command without any pre-configured scope."
+commands.deny = ["home_layout_set"]

@@ -1,6 +1,7 @@
 //! Window management. The main window is a bare, undecorated native window holding two
 //! webviews: a local title bar (36 px) and the remote YouTube Music page below it.
 
+use crate::home::{HomeLayout, HomeState};
 use crate::player::YTM_LABEL;
 use crate::settings::{self, Settings, SettingsState};
 use tauri::webview::WebviewBuilder;
@@ -83,10 +84,11 @@ fn start_url() -> tauri::Result<Url> {
     Url::parse(HOME_URL).map_err(|e| tauri::Error::Io(std::io::Error::other(e)))
 }
 
-fn init_script(s: &Settings) -> String {
+fn init_script(s: &Settings, home: &HomeLayout) -> String {
     format!(
-        "window.__YTMR_CFG__={};\n{}",
+        "window.__YTMR_CFG__={};\nwindow.__YTMR_HOME__={};\n{}",
         client_config_json(s),
+        serde_json::to_string(home).unwrap_or_else(|_| "null".to_owned()),
         INJECT_JS
     )
 }
@@ -134,7 +136,7 @@ pub fn create_main(app: &AppHandle) -> tauri::Result<()> {
 
     let ytm = WebviewBuilder::new(YTM_LABEL, WebviewUrl::External(start_url()?))
         .user_agent(USER_AGENT)
-        .initialization_script(init_script(&s))
+        .initialization_script(init_script(&s, &app.state::<HomeState>().layout()))
         .on_navigation({
             let app = app.clone();
             move |url| {

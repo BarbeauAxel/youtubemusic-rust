@@ -26,6 +26,15 @@
     "allow-companion-resolve",
     "allow-miniplayer-toggle",
     "allow-app-info",
+    "allow-home-layout-get",
+    "allow-home-layout-set",
+    "allow-home-registry-report",
+    "allow-home-view",
+    "allow-home-preset",
+    "allow-home-reset",
+    "allow-home-export",
+    "allow-home-import",
+    "allow-home-edit-toggle",
     "allow-signin-external"
   ]
 }

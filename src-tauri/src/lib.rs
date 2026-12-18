@@ -2,6 +2,7 @@
 
 mod apply;
 mod commands;
+mod home;
 mod integrations;
 mod media;
 mod player;
@@ -38,6 +39,7 @@ pub fn run() {
         ))
         .manage(Arc::new(Hub::new()))
         .manage(SettingsState::default())
+        .manage(home::HomeState::default())
         .manage(integrations::Tasks::default())
         .manage(integrations::lastfm::PendingAuth::default())
         .manage(integrations::companion::PendingAuthz::default())
@@ -57,6 +59,15 @@ pub fn run() {
             commands::settings_get,
             commands::settings_set,
             commands::app_info,
+            home::home_layout_get,
+            home::home_layout_set,
+            home::home_registry_report,
+            home::home_view,
+            home::home_preset,
+            home::home_reset,
+            home::home_export,
+            home::home_import,
+            home::home_edit_toggle,
             signin::signin_external,
             integrations::lastfm::lastfm_auth_start,
             integrations::lastfm::lastfm_auth_finish,
@@ -71,6 +82,7 @@ pub fn run() {
             }
             app.state::<SettingsState>().set(s.clone());
             apply::apply_initial(&handle, &s);
+            home::load(&handle);
             windows::create_main(&handle)?;
             tray::init(&handle)?;
             media::start(&handle);
