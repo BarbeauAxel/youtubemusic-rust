@@ -22,3 +22,9 @@
 - The tab imports the pure helpers of `src/inject/home/model.ts`, so both editors reorder and hide the same way.
 - Reset asks for a second click instead of `window.confirm`, which not every webview implements.
 - "Personnaliser" is shown from the page's registry report (`home-page` event): the title bar never inspects the page.
+- **Section keys are normalized titles** (plus renderer type when untitled): the only thing that survives reloads. See the limits in HOME_CUSTOMIZATION.md.
+- **"Pin to home" is a floating button of ours**, not an element inserted in the page header: no dependency on its structure.
+- **Internal navigation** uses the site's `yt-navigate` event, so playback continues.
+- **Live playlist rows** call `youtubei/v1/browse` with the page's own context, isolated in `innertube.ts`, cached 5 minutes, off by default.
+- **Never an empty home**: when the "hide new sections" policy matches nothing, everything is shown again after 4 s.
+- **Secondary windows are built on their own thread** (`open_local`): creating a webview from a synchronous command deadlocked WebView2, so the settings button and mini player froze the app.

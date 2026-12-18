@@ -1,6 +1,6 @@
 # Progress
 
-Last update: end of the autonomous session (all 9 phases implemented).
+Last update: 2026-12-18, home customization (mission 2). See "Home customization" at the end.
 
 ## Prerequisites (this machine)
 Rust stable was missing and was installed with `winget install Rustlang.Rustup` (see DECISIONS). Node 23, npm 10, git, VS 2022 Build Tools and WebView2 were present. Nothing else was downloaded outside cargo / npm / winget / official GitHub Actions.
@@ -11,7 +11,7 @@ npm install
 npm run tauri dev        # dev (builds the injected script, starts Vite, launches the app)
 npm run tauri build      # release exe + installers -> src-tauri/target/release
 ```
-Quality: `cd src-tauri; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test` (all clean, 24 unit tests).
+Quality: `cd src-tauri; cargo fmt --check; cargo clippy --all-targets -- -D warnings; cargo test` (all clean).
 Set `RUST_LOG=ytmr_lib=debug` to see logs.
 
 ## What to test first (I could not log in to anything)
@@ -53,4 +53,35 @@ Set `RUST_LOG=ytmr_lib=debug` to see logs.
 - [x] Phases 2-3: marking, hide, reorder, continuation and SPA navigation. Checked on the real signed-out home with a headless Chrome harness (fake IPC).
 - [x] Phase 4: settings tab "Accueil" (sections, tags, presets, custom rows, add by URL, export/import, reset). Checked on the built front with a fake IPC.
 - [x] Phase 5: in-page edit mode, "Personnaliser" title bar button (home only), Ctrl+Shift+E.
-- [ ] Phases 6-9 (presets, pins and live rows are written; documentation and checks in the Tauri app remain).
+- [x] Phase 6: presets "YouTube default", "Minimal", "Complete"; any change makes it "custom"; JSON export/import; reset.
+- [x] Phase 7: pinned rows (button on playlist/album/artist pages, or URL in settings).
+- [x] Phase 8: live playlist rows, experimental, off by default.
+- [x] Phase 9: `window.__ytmr.debugHome()`, docs, README, checklist below.
+
+### Checked automatically
+- Rust unit tests (order merge, validation, migration, presets, import/export).
+- Headless Chrome on the real signed-out home: hide, reorder, rename, tags, scroll continuation, navigation away and back, no hidden section painted at load, edit mode, pins, live rows and their fallback.
+- Real app (debug build, separate test identifier, signed out): section report, title bar button, edit mode, settings tab, preset applied live, custom row, refused `home_reset` and hostile URL from the remote page, settings and mini player windows.
+
+### Done but not tested
+- Anything on a **signed-in** home.
+- A release build with these changes; macOS and Linux.
+- Export and file import dialog in the real app (tested with a fake IPC only).
+- Tray menu "Settings" (same window code as the tested button).
+
+### Manual checklist (signed in, start here)
+1. Home: `window.__ytmr.debugHome()` in devtools, or Settings → Accueil: every visible section is listed with the right title.
+2. Hide a section, restart the app: it must **never flash** before disappearing.
+3. Reorder sections (edit mode and settings), scroll to the bottom: order and hidden sections hold as more load.
+4. Go to Explore / a playlist and back (also with the browser Back button).
+5. Rename a section; restart; the name is still there.
+6. Tags: hide one, move one, hide the bar. Click a tag: the filtered home must stay usable.
+7. Presets: "Minimal" must keep "Écouter à nouveau" / "Sélection rapide"; "YouTube par défaut" restores everything.
+8. Pin a playlist, an album and an artist; click the cards while music plays (playback must not stop).
+9. Enable live playlist rows with a private playlist: tracks, or the shortcuts if the API refuses.
+10. Export, reset, import the file.
+11. The next day: check which sections changed title and reappeared as new.
+
+### Known limits
+- A pin added by URL has no cover and a generic title unless you type one.
+- See docs/HOME_CUSTOMIZATION.md, "Limits".
