@@ -137,6 +137,7 @@ pub fn is_chromium(path: &Path) -> bool {
 }
 
 /// Executable path from a registry "open command" such as `"C:\\x\\chrome.exe" --single-argument %1`.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn parse_command_path(cmd: &str) -> Option<PathBuf> {
     let cmd = cmd.trim();
     let exe = if let Some(rest) = cmd.strip_prefix('"') {
@@ -200,6 +201,8 @@ fn default_browser() -> Option<PathBuf> {
     }
 }
 
+// The list is filled per platform, which clippy reads as a plain literal on macOS.
+#[cfg_attr(target_os = "macos", allow(clippy::vec_init_then_push))]
 fn chrome_path() -> Option<PathBuf> {
     let mut c: Vec<PathBuf> = Vec::new();
     #[cfg(target_os = "windows")]
