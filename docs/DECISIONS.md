@@ -17,3 +17,8 @@
 - **Pinned URLs** must be `https://music.youtube.com/`; **cover images** are allowed from Google image hosts only (covers are not served by music.youtube.com).
 - **Remote IPC** gains three commands only (`home_layout_get/set`, `home_registry_report`); changes reach the page through `eval`, so the remote page needs no event permission.
 - **Presets** never delete pinned rows: "YouTube default" hides them, "Complete" puts them on top, "Minimal" hides tags and all sections except a few known titles (FR/EN).
+
+- Settings "Accueil" tab is written in French like the in-page edit mode; the rest of the settings stays in English.
+- The tab imports the pure helpers of `src/inject/home/model.ts`, so both editors reorder and hide the same way.
+- Reset asks for a second click instead of `window.confirm`, which not every webview implements.
+- "Personnaliser" is shown from the page's registry report (`home-page` event): the title bar never inspects the page.

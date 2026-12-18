@@ -12,6 +12,11 @@ on("mini", "miniplayer_toggle");
 on("min", "win_minimize");
 on("max", "win_toggle_maximize");
 on("close", "win_close");
+on("customize", "home_edit_toggle");
+
+// Only offered while the home page is displayed.
+const customize = document.getElementById("customize") as HTMLButtonElement;
+void listen<boolean>("home-page", (e) => (customize.hidden = !e.payload));
 
 const MAX_ICON = '<svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10"/></svg>';
 const RESTORE_ICON = '<svg viewBox="0 0 16 16"><rect x="3" y="5" width="8" height="8"/><path d="M5 5V3h8v8h-2"/></svg>';
