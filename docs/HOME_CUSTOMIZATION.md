@@ -34,7 +34,7 @@ All selectors live in `src/inject/selectors.ts`.
 - **Source of truth**: `HomeLayout`, owned by `src-tauri/src/home.rs`, stored in the settings store (`homeLayout`; seen sections and tags in `homeRegistry`).
 - **Page**: the layout is part of the initialization script, so CSS exists before the first section is painted. The script marks each section and tag with `data-ytmr-key` and generates one stylesheet: `display:none` to hide, flex column + CSS `order` to reorder, `::after` to rename. **No site node is moved or removed.**
 - **Updates**: a `MutationObserver` exists only while the home page is shown (infinite scroll, late content). No polling.
-- **Editing**: two editors write the same layout: the settings tab "Accueil", and the in-page edit mode ("Personnaliser" button of the title bar, or Ctrl+Shift+E; Escape or "Terminé" to leave). A change in one reaches the other.
+- **Editing**: two editors write the same layout: the settings tab "Accueil", and the in-page edit mode ("Personnaliser" button of the title bar, or Ctrl+Shift+E; Escape or "Terminé" to leave). In both, a block is dragged by grabbing it anywhere (arrow keys when it is focused) and its actions appear on hover. A change in one reaches the other.
 - **IPC**: the remote page may only call `home_layout_get`, `home_layout_set` and `home_registry_report`.
 
 ## Keys

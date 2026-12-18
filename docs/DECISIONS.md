@@ -28,3 +28,4 @@
 - **Live playlist rows** call `youtubei/v1/browse` with the page's own context, isolated in `innertube.ts`, cached 5 minutes, off by default.
 - **Never an empty home**: when the "hide new sections" policy matches nothing, everything is shown again after 4 s.
 - **Secondary windows are built on their own thread** (`open_local`): creating a webview from a synchronous command deadlocked WebView2, so the settings button and mini player froze the app.
+- **No drag handle or ↑↓ buttons** (user feedback): the whole framed block is draggable, actions show on hover, arrow keys remain for the keyboard. While editing, the site content inside a block is inert (`pointer-events: none`). Tags are edited on the chips themselves instead of in a separate panel.
